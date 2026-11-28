@@ -108,7 +108,7 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      test: [CMD, su-exec, rabbitmq, rabbitmq-diagnostics, -q, check_port_connectivity]
       interval: 5s
       timeout: 5s
       retries: 15
