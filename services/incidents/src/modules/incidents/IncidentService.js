@@ -1,27 +1,26 @@
-import prisma, { openIfAbsent } from './persistence.js';
+import { openIfAbsent } from './persistence.js';
 
 class IncidentService {
-  async handleStatus(monitorId, { success, errorLog }) {
+  async handleStatus(tx, { monitorId, success, errorLog, checkedAt }) {
+    const timestamp = new Date(checkedAt);
     if (!success) {
-      const incident = await openIfAbsent(monitorId, errorLog);
+      const incident = await openIfAbsent(tx, monitorId, errorLog, timestamp);
       if (incident) {
-        console.log(`[ALERTA] Monitor ${monitorId} CAIU. Motivo: ${errorLog}`);
         return { stateChanged: true, incident };
       }
 
-      const openIncident = await prisma.incident.findFirst({
+      const openIncident = await tx.incident.findFirst({
         where: { monitorId, status: 'OPEN' },
       });
       return { stateChanged: false, incident: openIncident };
     }
 
-    const [incident] = await prisma.incident.updateManyAndReturn({
+    const [incident] = await tx.incident.updateManyAndReturn({
       where: { monitorId, status: 'OPEN' },
-      data: { status: 'RESOLVED', resolvedAt: new Date() },
+      data: { status: 'RESOLVED', resolvedAt: timestamp },
     });
     if (!incident) return { stateChanged: false, incident: null };
 
-    console.log(`[RECUPERAÇÃO] Monitor ${monitorId} VOLTOU a ficar online.`);
     return { stateChanged: true, incident };
   }
 }

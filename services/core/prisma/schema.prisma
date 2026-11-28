@@ -63,3 +63,14 @@ model CheckExecution {
   @@index([monitorId, timestamp])
   @@map("check_executions")
 }
+
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  sequence    BigInt    @unique @default(autoincrement())
+  type        String
+  payload     Json
+  publishedAt DateTime?
+
+  @@index([publishedAt, sequence])
+  @@map("outbox_events")
+}

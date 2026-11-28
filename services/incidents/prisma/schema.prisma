@@ -38,3 +38,11 @@ model Alert {
 
   @@map("alerts")
 }
+
+model ProcessedCheck {
+  executionId String  @id
+  incidentId  String?
+  stateChanged Boolean
+
+  @@map("processed_checks")
+}

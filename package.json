@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "npm run start -w @uptime/gateway",
-    "lint": "eslint services/*/src gateway/src",
+    "lint": "eslint services/core/src services/incidents/src gateway/src packages/messaging",
     "lint:fix": "npm run lint -- --fix",
     "db:migrate": "npm run db:migrate --workspaces --if-present",
     "prepare": "husky",
@@ -46,6 +46,7 @@
   "workspaces": [
     "services/core",
     "services/incidents",
-    "gateway"
+    "gateway",
+    "packages/messaging"
   ]
 }

@@ -1,5 +1,4 @@
 import { jest } from '@jest/globals';
-import { sendCheckResult } from '../../services/core/src/incidentsClient.js';
 import { attachMonitors } from '../../services/incidents/src/coreClient.js';
 
 const monitor = {
@@ -14,14 +13,12 @@ let mockFetch;
 
 beforeEach(() => {
   process.env.CORE_URL = 'http://core.example.test';
-  process.env.INCIDENTS_URL = 'http://incidents.example.test';
   mockFetch = jest.spyOn(globalThis, 'fetch');
 });
 
 afterEach(() => {
   mockFetch.mockRestore();
   delete process.env.CORE_URL;
-  delete process.env.INCIDENTS_URL;
 });
 
 test('preserva a projeção válida e representa uma ausência real com monitor nulo', async () => {
@@ -86,5 +83,13 @@ test('rejeita sucesso fora do status e do tipo de conteúdo documentados', async
     )
     .mockResolvedValueOnce(new Response(JSON.stringify([monitor]), { status: 200 }));
   await expect(sendCheckResult({})).rejects.toThrow('Resposta inválida de Incidentes.');
+  await expect(attachMonitors([record])).rejects.toMatchObject({ status: 503 });
+});
+
+test.each([
+  () => new Response('{', { headers: { 'content-type': 'application/json' } }),
+  () => new Response(JSON.stringify([monitor]), { status: 200 }),
+])('rejeita JSON malformado ou tipo de conteúdo incompatível', async (response) => {
+  mockFetch.mockResolvedValue(response());
   await expect(attachMonitors([record])).rejects.toMatchObject({ status: 503 });
 });

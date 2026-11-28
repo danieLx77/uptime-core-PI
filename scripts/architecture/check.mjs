@@ -10,6 +10,7 @@ const compositionFiles = new Set([
   'services/core/src/routes/adminRoutes.js',
   'services/core/src/monitoringWorkflow.js',
   'services/incidents/src/app.js',
+  'services/incidents/src/checkResults.js',
 ]);
 
 function sourceRoot(path) {
@@ -99,6 +100,7 @@ async function checkSources() {
     await Promise.all(
       sourceRoots.map(async (root) =>
         (await readdir(new URL(`${root}/`, repo), { recursive: true }))
+          .map((file) => file.replaceAll('\\', '/'))
           .filter((file) => /\.(?:js|mjs)$/.test(file) && !file.startsWith('generated/'))
           .map((file) => `${root}/${file}`)
       )
