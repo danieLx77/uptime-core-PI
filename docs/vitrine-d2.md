@@ -1,8 +1,10 @@
 # Vitrine do D2 · Seis minutos
 
+Roteiro histórico. Execute os comandos no checkout de `desafio-02`, que contém o Compose e os scripts do monólito.
+
 ## Preparação antes da apresentação
 
-Em um clone limpo, prepare primeiro o banco de desenvolvimento da API. Copie `.env.example` para `.env` se o arquivo ainda não existir. Ajuste `DATABASE_URL` para o banco de desenvolvimento no host e defina um `JWT_SECRET` local conforme o [README](../README.md#ambiente-de-desenvolvimento).
+Em um clone limpo, prepare primeiro o banco de desenvolvimento da API. Copie `.env.example` para `.env` se o arquivo ainda não existir. Ajuste `DATABASE_URL` para o banco de desenvolvimento no host e defina um `JWT_SECRET` local conforme o [README do D2](https://github.com/danieLx77/uptime-core-PI/blob/desafio-02/README.md#ambiente-de-desenvolvimento).
 
 ```bash
 docker compose config --quiet
@@ -13,7 +15,7 @@ npm run swagger
 env -u DATABASE_URL npm run db:migrate
 ```
 
-Para o teste da vitrine, configure `.env.test` separadamente conforme o [README](../README.md#testes-de-integração). Confirme que a URL aponta para o banco descartável na porta 5433. A suíte remove registros desse banco.
+Para o teste da vitrine, configure `.env.test` separadamente. Confirme que a URL aponta para o banco descartável na porta 5433. A suíte remove registros desse banco. [Setup de integração do D2](https://github.com/danieLx77/uptime-core-PI/blob/desafio-02/README.md#testes-de-integração)
 
 ```bash
 docker compose up -d --wait postgres_test

@@ -4,9 +4,12 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 
 - [Visão do produto](docs/visao-produto.md)
 - [Equipe](docs/equipe.md)
-- [Arquitetura e conformidade do D3](docs/architecture.md)
+- [Quadro de desafios no GitHub Projects](https://github.com/users/jpedroreiss/projects/1/views/1)
+- [Arquitetura e decisões](docs/architecture.md)
+- [Rotas, Swagger e exemplos](docs/api.md)
 - [Guia de desenvolvimento](docs/development.md)
-- Vitrines de [D3](docs/vitrine-d3.md), [D4](docs/vitrine-d4.md) e [D5](docs/vitrine-d5.md)
+- [Testes e cenários de falha](docs/testes.md)
+- [Operação local](docs/operations.md)
 - [ADR 0002 · Decomposição em dois serviços](docs/adr/0002-decomposicao-d3.md)
 - [Licença e atribuição da API original](LICENSE.uptime-core-api)
 
@@ -36,18 +39,16 @@ Compose executa as migrations de cada serviço durante a inicialização. Os ban
 
 ## Testes
 
-Em `.env.test`, configure `CORE_DATABASE_URL` e `INCIDENTS_DATABASE_URL` para bancos **descartáveis e distintos** e defina chaves exclusivas de teste para `JWT_SECRET` e `INTERNAL_SERVICE_TOKEN`. O override de teste mapeia os PostgreSQL para `127.0.0.1:55431` e `:55432`. As suítes removem fixtures dos bancos configurados.
+O [guia de testes](docs/testes.md) mostra como criar os dois bancos descartáveis, aplicar migrations, executar a suíte com cobertura e testar o sistema pelo Gateway. Os cenários da vitrine podem ser executados individualmente com `--d4`, `--d5` ou `--d6`.
 
-```bash
-docker compose -p uptime_d3_test -f docker-compose.yml -f compose.test.yaml up -d --wait core-db incidents-db
-HUSKY=0 npm ci
-npm run db:validate
-npm run db:generate
-npm run test:db-setup
-npm run lint
-npm run test:architecture
-npm run test:contracts
-npm test -- --coverage
-```
+## Vitrines dos desafios
 
-O [guia de desenvolvimento](docs/development.md) lista as variáveis, a execução individual e o procedimento de transferência dos dados do D2. Consulte [Arquitetura](docs/architecture.md) para conhecer as garantias de concorrência, a política de checagem HTTP e as falhas parciais esperadas.
+Cada roteiro reserva seis minutos para a demonstração ao vivo, o código, a decisão arquitetural e o que quebrou. Os checks no PR registram a evidência automatizada.
+
+| Desafio | Demonstração | Pull request |
+|---|---|---|
+| D4 · Mensageria | [Broker, Outbox e reentrega](docs/vitrine-d4.md) | [PR #5](https://github.com/danieLx77/uptime-core-PI/pull/5) |
+| D5 · SAGA | [Provisionamento e compensação](docs/vitrine-d5.md) | [PR #6](https://github.com/danieLx77/uptime-core-PI/pull/6) |
+| D6 · CQRS | [Projeção e replay](docs/vitrine-d6.md) | [PR #7](https://github.com/danieLx77/uptime-core-PI/pull/7) |
+
+Roteiros históricos do [D2](docs/vitrine-d2.md) e [D3](docs/vitrine-d3.md).

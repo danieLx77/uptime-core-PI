@@ -20,3 +20,5 @@ O produto tem uma entrada pública única e dois serviços implantáveis, com [c
 ## Provisionamento com política de alertas
 
 A [SAGA do D5](adr/0005-saga-provisionamento.md) permite cadastrar um monitor com alerta simulado por e-mail ou com notificações desativadas. O Núcleo reserva nome, URL e intervalo. O monitor entra na agenda após Incidentes confirmar a política. Em caso de rejeição ou prazo excedido, o Núcleo libera a reserva e solicita o cancelamento da política.
+
+A [consulta de disponibilidade do D6](adr/0006-projecao-disponibilidade.md) apresenta ao dono ou a um administrador o total de checagens, a taxa de sucesso, a latência média e a última amostra do monitor.

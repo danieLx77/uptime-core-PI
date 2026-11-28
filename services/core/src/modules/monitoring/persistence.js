@@ -116,6 +116,88 @@ export async function expireProvisionings(now = new Date()) {
   for (const { id } of due) await advanceProvisioning(id, 'EXPIRED', now);
 }
 
+export function applyAvailability({
+  executionId,
+  monitorId,
+  checkedAt,
+  success,
+  statusCode,
+  responseTimeMs,
+}) {
+  return prisma.$transaction(async (tx) => {
+    const [monitor] =
+      await tx.$queryRaw`SELECT id FROM monitors WHERE id = ${monitorId} FOR KEY SHARE`;
+    if (!monitor) return;
+    const receipt = await tx.projectedCheck.createMany({
+      data: { executionId, monitorId },
+      skipDuplicates: true,
+    });
+    if (!receipt.count) return;
+    const successful = Number(success);
+    const latency = BigInt(responseTimeMs);
+    const last = {
+      lastExecutionId: executionId,
+      lastCheckedAt: new Date(checkedAt),
+      lastSuccess: success,
+      lastStatusCode: statusCode,
+      lastResponseTimeMs: responseTimeMs,
+    };
+    await tx.monitorAvailability.upsert({
+      where: { monitorId },
+      create: {
+        monitorId,
+        totalChecks: 1,
+        successfulChecks: successful,
+        responseTimeSumMs: latency,
+        ...last,
+      },
+      update: {
+        totalChecks: { increment: 1 },
+        successfulChecks: { increment: successful },
+        responseTimeSumMs: { increment: latency },
+      },
+    });
+    await tx.monitorAvailability.updateMany({
+      where: {
+        monitorId,
+        OR: [
+          { lastCheckedAt: { lt: last.lastCheckedAt } },
+          { lastCheckedAt: last.lastCheckedAt, lastExecutionId: { lt: executionId } },
+        ],
+      },
+      data: last,
+    });
+  });
+}
+
+export async function availabilityReplayEnd() {
+  const { _max } = await prisma.outboxEvent.aggregate({
+    where: { type: 'check.recorded.v1' },
+    _max: { sequence: true },
+  });
+  return _max.sequence ?? 0n;
+}
+
+export function availabilityReplayBatch(after, end) {
+  return prisma.$queryRaw`
+    SELECT event.id, event.sequence, event.payload
+    FROM outbox_events AS event
+    JOIN monitors AS monitor ON monitor.id = event.payload->>'monitorId'
+    WHERE event.type = 'check.recorded.v1'
+      AND event.sequence > ${after} AND event.sequence <= ${end}
+      AND NOT EXISTS (SELECT 1 FROM projected_checks AS receipt WHERE receipt."executionId" = event.id)
+    ORDER BY event.sequence
+    LIMIT 100
+  `;
+}
+
+export function findAvailability(monitorId, userId, isAdmin) {
+  return prisma.monitor.findFirst({
+    where: { id: monitorId, ...(isAdmin ? {} : { userId }) },
+    select: { id: true, availability: true },
+  });
+}
+
 export default Object.freeze({
   monitor: prisma.monitor,
   checkExecution: prisma.checkExecution,
