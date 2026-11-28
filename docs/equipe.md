@@ -29,5 +29,5 @@ O quadro da equipe usa as colunas `Todo`, `In Progress`, `Review` e `Done`. Mova
 | D4 · Mensageria | RabbitMQ, Outbox e consumidor idempotente. [PR #5](https://github.com/danieLx77/uptime-core-PI/pull/5) | Review |
 | D5 · SAGA | Provisionamento e compensação com teste de falha. [PR #6](https://github.com/danieLx77/uptime-core-PI/pull/6) | Review |
 | D6 · CQRS | Consulta de disponibilidade alimentada por eventos. [PR #7](https://github.com/danieLx77/uptime-core-PI/pull/7) | Review |
-| D7 · Resiliência e observabilidade | Circuit breaker, retry, timeouts, rastreamento e Correlation ID. | Todo |
-| D8 · Entrega e operação | Deploy, CD, README reproduzível e roteiro de injeção de falhas. | Todo |
+| D7 · Resiliência e observabilidade | Circuit breaker, retry, timeouts, rastreamento e Correlation ID. [Issue #8](https://github.com/danieLx77/uptime-core-PI/issues/8) | Todo |
+| D8 · Entrega e operação | Deploy, CD, README reproduzível e roteiro de injeção de falhas. [Issue #9](https://github.com/danieLx77/uptime-core-PI/issues/9) | Todo |

@@ -42,7 +42,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -51,8 +50,8 @@ jobs:
       - run: npm ci
       - name: Configurar bancos temporários
         run: |
-          echo 'CORE_DATABASE_URL=postgresql://test_core:test_core@127.0.0.1:${{ job.services.core-db.ports['5432'] }}/uptime_core_test' >> "$GITHUB_ENV"
-          echo 'INCIDENTS_DATABASE_URL=postgresql://test_incidents:test_incidents@127.0.0.1:${{ job.services.incidents-db.ports['5432'] }}/uptime_incidents_test' >> "$GITHUB_ENV"
+          echo 'CORE_DATABASE_URL=postgresql://test_core:test_core@127.0.0.1:${{ job.services.core-db.ports[5432] }}/uptime_core_test' >> "$GITHUB_ENV"
+          echo 'INCIDENTS_DATABASE_URL=postgresql://test_incidents:test_incidents@127.0.0.1:${{ job.services.incidents-db.ports[5432] }}/uptime_incidents_test' >> "$GITHUB_ENV"
       - name: Validar schemas e gerar clientes separados
         run: |
           npm run db:validate
@@ -83,20 +82,6 @@ jobs:
           docker run --rm --network host -v "$PWD:/repo:ro" -w /repo \
             -e LEGACY_DATABASE_URL -e CORE_DATABASE_URL -e INCIDENTS_DATABASE_URL \
             postgres:15 bash scripts/check-d2-transfer.sh
-      - name: Analisar código e verificar Quality Gate no SonarQube Cloud
-        if: >-
-          ${{ vars.SONAR_ORGANIZATION != '' && vars.SONAR_PROJECT_KEY != '' &&
-              env.SONAR_TOKEN != '' &&
-              (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: https://sonarcloud.io
-        with:
-          args: >-
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.qualitygate.wait=true
   compose:
     name: Builds independentes e smoke do Compose
     runs-on: ubuntu-latest

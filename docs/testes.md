@@ -78,11 +78,3 @@ node scripts/smoke-compose.mjs
 O processo termina com código diferente de zero quando uma verificação falha. Use `docker compose ps` e `docker compose logs --tail 60 core incidents rabbitmq` para investigar. No fim, `docker compose down --volumes` remove os dados do projeto descartável selecionado.
 
 Consulte o [workflow da CI](../.github/workflows/ci.yml) e os checks do commit no PR para a evidência publicada.
-
-## Análise no SonarQube Cloud
-
-O job de persistência reutiliza o `coverage/lcov.info` produzido pelo Jest. O scanner analisa Núcleo, Incidentes, Gateway e o pacote de mensageria. Os clientes Prisma gerados são excluídos. O job aguarda o Quality Gate do projeto e falha se o gate reprovar. A ação e o escopo estão no [workflow](../.github/workflows/ci.yml) e em [sonar-project.properties](../sonar-project.properties).
-
-Para ativar a integração, importe o repositório no SonarQube Cloud com a conta responsável pela organização. Selecione análise via GitHub Actions e desative a análise automática desse projeto. No GitHub, configure as variáveis de repositório `SONAR_ORGANIZATION` e `SONAR_PROJECT_KEY` com as chaves do projeto importado. Cadastre `SONAR_TOKEN` em **Actions secrets**. A etapa aparece como ignorada até a configuração ficar disponível e em PRs vindos de forks.
-
-Faça a primeira análise na `main`. Depois, a CI analisa os PRs do próprio repositório. Confira o resultado do Quality Gate e a cobertura no painel do projeto. [Configuração com GitHub Actions](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/github-actions-for-sonarcloud)

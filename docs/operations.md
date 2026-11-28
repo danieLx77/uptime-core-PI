@@ -15,7 +15,7 @@ Cada serviço aguarda a saúde de seu banco antes de aplicar migrations. Os heal
 
 O Gateway devolve `502` se o serviço estiver indisponível e `504` ao atingir oito segundos. A consulta de monitores feita por Incidentes ao Núcleo tem três segundos por lote. Um erro de composição do histórico retorna `503`. Os health checks HTTP continuam indicando que a API responde durante uma interrupção do broker. Nesse intervalo, os eventos persistidos aguardam na Outbox.
 
-O Compose usa credenciais de desenvolvimento separadas, volumes e redes de persistência privadas. Gere chaves fora do Git. Antes de expor o ambiente, defina limites de saída e TLS conforme a plataforma. A análise de qualidade na CI usa o SonarQube Cloud quando o projeto está configurado. [Configuração da análise](testes.md#análise-no-sonarqube-cloud)
+O Compose usa credenciais de desenvolvimento separadas, volumes e redes de persistência privadas. Gere chaves fora do Git. Antes de expor o ambiente, defina limites de saída e TLS conforme a plataforma. Consulte os [testes automatizados](testes.md) para reproduzir as verificações da CI.
 
 ## Ciclos de monitoramento
 
