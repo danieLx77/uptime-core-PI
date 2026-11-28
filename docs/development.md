@@ -60,3 +60,5 @@ A CI usa `scripts/check-d2-transfer.sh` com bancos descartáveis para ensaiar de
 ## Contribuição
 
 Use Conventional Commits em português, PRs detalhados e o guard antes de publicar. Mantenha o contexto de negócio dono de sua persistência, atualize o contrato do serviço quando o HTTP mudar e registre decisões arquiteturais em `docs/adr/`.
+
+O [guia do SonarQube Cloud](sonarqube.md) descreve como ativar o scanner e consultar a cobertura da CI.
