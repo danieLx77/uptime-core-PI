@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import coreSpec from '../../services/core/openapi/openapi.json' with { type: 'json' };
 import app from '../support/gateway.js';
 import { core } from '../support/database.js';
+import { assertJsonResponse } from '../support/openapi.js';
 import {
   projectAvailability,
   recordCheck,
@@ -26,11 +28,39 @@ beforeEach(async () => {
 afterEach(() => core.user.delete({ where: { id: user.id } }));
 afterAll(() => core.$disconnect());
 
-const read = (status = 200, auth = token) =>
-  request(app)
-    .get(`/api/monitors/${monitor.id}/availability`)
-    .set('Authorization', auth)
-    .expect(status);
+const contractPath = '/api/monitors/{id}/availability';
+
+async function read(status = 200, auth = token) {
+  const query = request(app).get(`/api/monitors/${monitor.id}/availability`);
+  if (auth) query.set('Authorization', auth);
+  const response = await query.expect(status);
+  assertJsonResponse(coreSpec, contractPath, 'get', response);
+  return response;
+}
+
+test('exige JWT e permite leitura por um administrador de outro cadastro', async () => {
+  await read(401, null);
+  const admin = await core.user.create({
+    data: {
+      name: 'Administrador',
+      email: `d6-admin-${randomUUID()}@example.test`,
+      password_hash: 'fixture',
+      role: 'ADMIN',
+    },
+  });
+  try {
+    const adminToken = `Bearer ${jwt.sign({ id: admin.id, role: admin.role }, process.env.JWT_SECRET)}`;
+    const { body } = await read(200, adminToken);
+    expect(body).toMatchObject({
+      monitorId: monitor.id,
+      totalChecks: 0,
+      averageResponseTimeMs: null,
+      lastCheck: null,
+    });
+  } finally {
+    await core.user.delete({ where: { id: admin.id } });
+  }
+});
 
 test('materializa contadores e preserva a última checagem com eventos duplicados e fora de ordem', async () => {
   const newer = {

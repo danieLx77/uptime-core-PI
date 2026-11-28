@@ -1,7 +1,9 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import coreSpec from '../../services/core/openapi/openapi.json' with { type: 'json' };
 import app from '../support/gateway.js';
 import prisma from '../support/database.js';
+import { assertJsonResponse } from '../support/openapi.js';
 
 describe('Integração: Gestão de Monitores (Monitors)', () => {
   let userA, userB;
@@ -100,6 +102,27 @@ describe('Integração: Gestão de Monitores (Monitors)', () => {
   });
 
   // --- BLOCO 3: FLUXO FELIZ DE MANUTENÇÃO ---
+
+  it('permite atualizar e consultar o monitor do dono pelo Gateway', async () => {
+    const path = `/api/monitors/${monitorA.id}`;
+    const contractPath = '/api/monitors/{id}';
+    const authorization = `Bearer ${tokenA}`;
+    const updated = await request(app)
+      .put(path)
+      .set('Authorization', authorization)
+      .send({ name: 'API de Pagamentos atualizada', status: 'PAUSED' })
+      .expect(200);
+    assertJsonResponse(coreSpec, contractPath, 'put', updated);
+
+    const read = await request(app).get(path).set('Authorization', authorization).expect(200);
+    assertJsonResponse(coreSpec, contractPath, 'get', read);
+    expect(read.body).toMatchObject({
+      id: monitorA.id,
+      userId: userA.id,
+      name: 'API de Pagamentos atualizada',
+      status: 'PAUSED',
+    });
+  });
 
   it('deve permitir que a dona do monitor (Alice) delete o próprio registro', async () => {
     const response = await request(app)
