@@ -7,6 +7,7 @@ import request from 'supertest';
 import app from '../support/gateway.js';
 import prisma from '../support/database.js';
 import { startMonitoring } from '../../services/core/src/monitoringWorkflow.js';
+import { deliverChecksFor } from '../support/checkEvents.js';
 
 describe('Fluxo integrado de monitoramento, incidentes e notificações', () => {
   let target;
@@ -94,13 +95,14 @@ describe('Fluxo integrado de monitoramento, incidentes e notificações', () => 
       schedule.mockRestore();
     }
 
-    function tickAt(minute) {
+    async function tickAt(minute) {
       const clock = jest.spyOn(Date.prototype, 'getMinutes').mockReturnValue(minute);
       try {
-        return scheduledTick();
+        await scheduledTick();
       } finally {
         clock.mockRestore();
       }
+      await deliverChecksFor(monitor.id);
     }
 
     await tickAt(1);

@@ -6,7 +6,7 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 - [Equipe](docs/equipe.md)
 - [Arquitetura e conformidade do D3](docs/architecture.md)
 - [Guia de desenvolvimento](docs/development.md)
-- [Roteiro da vitrine](docs/vitrine-d3.md)
+- Vitrines de [D3](docs/vitrine-d3.md) e [D4](docs/vitrine-d4.md)
 - [ADR 0002 · Decomposição em dois serviços](docs/adr/0002-decomposicao-d3.md)
 - [Licença e atribuição da API original](LICENSE.uptime-core-api)
 
@@ -32,7 +32,7 @@ O smoke cria e remove um usuário e um monitor de teste. Use-o em uma composiç�
 | Swagger UI | `http://localhost:3000/api/docs/` |
 | Contratos JSON | `/api/docs/core.json`, `/api/docs/incidents.json` |
 
-Compose executa as migrations de cada serviço durante a inicialização. Os bancos e serviços de aplicação usam portas internas. Só o Gateway publica uma porta. Para validar a inicialização independente, execute `docker compose up -d --build --wait core` ou `docker compose up -d --build --wait incidents` em um projeto Compose isolado.
+Compose executa as migrations de cada serviço durante a inicialização. Os bancos, o RabbitMQ e os serviços de aplicação usam portas internas. Só o Gateway publica uma porta. Para validar a inicialização independente, execute `docker compose up -d --build --wait core` ou `docker compose up -d --build --wait incidents` em um projeto Compose isolado.
 
 ## Testes
 

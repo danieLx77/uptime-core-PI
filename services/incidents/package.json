@@ -9,6 +9,7 @@
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
+    "@uptime/messaging": "1.0.0",
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
     "express": "^5.2.1",

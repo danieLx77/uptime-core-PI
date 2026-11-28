@@ -39,6 +39,12 @@ test('preserva execução e operações do Núcleo quando Incidentes está indis
   expect(
     await core.checkExecution.count({ where: { monitorId: monitor.id, status_code: 503 } })
   ).toBe(1);
+  const execution = await core.checkExecution.findFirstOrThrow({ where: { monitorId: monitor.id } });
+  expect(await core.outboxEvent.findUnique({ where: { id: execution.id } })).toMatchObject({
+    type: 'check.recorded.v1',
+    publishedAt: null,
+    payload: { executionId: execution.id, monitorId: monitor.id },
+  });
   await request(gateway).get('/api/admin/incidents').expect(502);
   await request(gateway).get('/api/health').expect(200);
 

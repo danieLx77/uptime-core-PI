@@ -14,18 +14,7 @@ export function countMonitors() {
   return prisma.monitor.count();
 }
 
-export function saveExecution(monitorId, { statusCode, responseTimeMs }) {
-  return prisma.checkExecution.create({
-    data: { monitorId, status_code: statusCode, response_time_ms: responseTimeMs },
-  });
-}
-
-export function findAlertRecipient(monitorId) {
-  return prisma.monitor.findUnique({
-    where: { id: monitorId },
-    select: { name: true, url: true, user: { select: { name: true } } },
-  });
-}
+export { publishNextCheck, recordCheck } from './persistence.js';
 
 export function findMonitorSummaries(ids) {
   return prisma.monitor.findMany({

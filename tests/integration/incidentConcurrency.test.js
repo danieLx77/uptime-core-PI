@@ -4,12 +4,12 @@ import app from '../../services/incidents/src/app.js';
 import { operational } from '../support/database.js';
 import { runOverlappingWrites } from '../support/concurrency.js';
 
-function submit(monitorId, success) {
+function submit(monitorId, success, executionId = randomUUID()) {
   return request(app)
     .post('/internal/check-results')
     .set('X-Service-Token', process.env.INTERNAL_SERVICE_TOKEN)
     .send({
-      executionId: randomUUID(),
+      executionId,
       checkedAt: new Date().toISOString(),
       monitorId,
       success,
@@ -63,4 +63,17 @@ test('protege a ingestão e valida o corpo interno', async () => {
     .set('X-Service-Token', process.env.INTERNAL_SERVICE_TOKEN)
     .send({})
     .expect(400);
+});
+
+test('uma entrega repetida depois da recuperação não reabre o incidente', async () => {
+  const monitorId = randomUUID();
+  const executionId = randomUUID();
+  const first = await submit(monitorId, false, executionId);
+  await submit(monitorId, true);
+  const duplicate = await submit(monitorId, false, executionId);
+  expect(duplicate.body).toEqual(first.body);
+  expect(await operational.incident.count({ where: { monitorId } })).toBe(1);
+  expect(await operational.alert.count({ where: { monitorId } })).toBe(2);
+  expect(await operational.incident.findUnique({ where: { id: first.body.incidentId } }))
+    .toMatchObject({ status: 'RESOLVED' });
 });

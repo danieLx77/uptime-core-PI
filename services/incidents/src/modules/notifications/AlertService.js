@@ -1,10 +1,8 @@
-import prisma from './persistence.js';
-
 class AlertService {
   /**
-   * Registra a intenção de envio de e-mail no banco e simula a saída no terminal.
+   * Registra o e-mail simulado junto com a transição do incidente.
    */
-  async sendMockEmail(monitorId, incidentId, status, reason, monitor) {
+  async sendMockEmail(tx, monitorId, incidentId, status, reason, monitor) {
     let subject = '';
     let message = '';
 
@@ -16,8 +14,7 @@ class AlertService {
       message = `Olá, ${monitor.ownerName}. Boas notícias! O serviço associado à URL (${monitor.url}) voltou a responder com sucesso (200 OK).`;
     }
 
-    // Persiste a notificação no banco de dados
-    const alert = await prisma.alert.create({
+    return tx.alert.create({
       data: {
         monitorId,
         incidentId,
@@ -25,14 +22,6 @@ class AlertService {
         message: `${subject} - ${message}`,
       },
     });
-
-    // Simula o disparo no terminal
-    console.log(`\n======================================================`);
-    console.log(`📧 [MOCK EMAIL DISPARADO]`);
-    console.log(`Assunto: ${subject}`);
-    console.log(`Mensagem: ${message}`);
-    console.log(`Status do Banco: Alerta salvo (ID: ${alert.id})`);
-    console.log(`======================================================\n`);
   }
 }
 

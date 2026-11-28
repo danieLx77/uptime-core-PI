@@ -2,6 +2,7 @@ import { Router } from 'express';
 import AdminIncidentController from './AdminIncidentController.js';
 
 export { default as incidentService } from './IncidentService.js';
+export { applyOnce } from './persistence.js';
 
 export const adminRoutes = Router();
 adminRoutes.get('/incidents', AdminIncidentController.index);

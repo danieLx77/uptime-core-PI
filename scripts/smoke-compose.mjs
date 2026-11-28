@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const base = process.env.GATEWAY_URL || 'http://127.0.0.1:3000';
 const exerciseRecovery = process.argv.includes('--incidents-recovery');
@@ -32,6 +33,61 @@ function fixtureSql(service, vars, sql) {
     ],
     { input: sql, stdio: ['pipe', 'inherit', 'inherit'] }
   );
+}
+
+async function eventually(check) {
+  const deadline = Date.now() + 45_000;
+  do {
+    if (await check()) return;
+    await delay(500);
+  } while (Date.now() < deadline);
+  assert.fail('O efeito esperado não apareceu dentro do prazo.');
+}
+
+function recordCheck(monitorId, success) {
+  const result = {
+    success,
+    statusCode: success ? 200 : 503,
+    responseTimeMs: 10,
+    errorLog: success ? null : 'HTTP Error 503',
+  };
+  compose(
+    'exec', '-T', 'core', 'node', '--input-type=module', '-e',
+    `import { recordCheck } from './services/core/src/modules/monitoring/index.js';
+     await recordCheck(${JSON.stringify(monitorId)}, ${JSON.stringify(result)});`
+  );
+}
+
+async function checkOutbox(token, monitorId) {
+  const incidents = `/api/admin/incidents?monitorId=${monitorId}`;
+  const alerts = `/api/admin/alerts?monitorId=${monitorId}`;
+  compose('stop', '-t', '5', 'rabbitmq');
+  try {
+    recordCheck(monitorId, false);
+    const executions = await call(`/api/admin/check-executions?monitorId=${monitorId}`, 200, { token });
+    assert.equal(executions.length, 1);
+    assert.deepEqual(await call(incidents, 200, { token }), []);
+  } finally {
+    compose('up', '-d', '--wait', '--wait-timeout', '75', 'rabbitmq');
+  }
+  await eventually(async () => (await call(incidents, 200, { token }))[0]?.status === 'OPEN');
+  recordCheck(monitorId, true);
+  await eventually(async () => (await call(incidents, 200, { token }))[0]?.status === 'RESOLVED');
+  // Reproduz o reenvio da mesma execução após a recuperação do incidente.
+  fixtureSql('core-db', { monitor_id: monitorId }, `
+    UPDATE outbox_events SET "publishedAt"=NULL
+    WHERE payload->>'monitorId'=:'monitor_id' AND payload->>'success'='false';
+  `);
+  await eventually(async () => {
+    const count = execFileSync('docker', [
+      'compose', 'exec', '-T', 'core-db', 'sh', '-c',
+      'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c \'SELECT count(*) FROM outbox_events WHERE "publishedAt" IS NULL\'',
+    ], { encoding: 'utf8' });
+    return Number(count.trim()) === 0;
+  });
+  assert.equal((await call(incidents, 200, { token })).length, 1);
+  assert.equal((await call(alerts, 200, { token })).length, 2);
+  console.log('RabbitMQ recuperado. A Outbox entregou a checagem e o recibo barrou a duplicata.');
 }
 
 async function checkIncidentsRecovery(auth, monitorId, userId) {
@@ -86,6 +142,7 @@ async function gatewayRequest(path, { method = 'GET', body, token } = {}) {
   return fetch(new URL(path, base), {
     method,
     headers: {
+      connection: 'close',
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
@@ -126,6 +183,8 @@ try {
       body: { status: 'PAUSED' },
     });
     await checkIncidentsRecovery(auth, created.id, user.id);
+    const admin = await call('/api/auth/login', 200, { method: 'POST', body: auth });
+    await checkOutbox(admin.token, created.id);
   }
 } finally {
   await call(`/api/monitors/${created.id}`, 204, { method: 'DELETE', token });
