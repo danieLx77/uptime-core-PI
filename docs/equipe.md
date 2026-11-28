@@ -19,9 +19,9 @@
 
 ## Cartões dos desafios
 
-O quadro da equipe é um Board do GitHub Projects. Use as colunas `Todo`, `In Progress`, `Review` e `Done`. Mova os cartões de D4 a D6 para `Done` conforme os PRs forem integrados à `main`.
+O quadro da equipe usa as colunas `Todo`, `In Progress`, `Review` e `Done`. Mova os cartões de D4 a D6 para `Done` conforme os PRs forem integrados à `main`. [Kanban do Uptime Core PI](https://github.com/users/jpedroreiss/projects/1/views/1)
 
-| Desafio | Cartão e evidência | Situação na preparação do quadro |
+| Desafio | Cartão e evidência | Situação inicial no quadro |
 |---|---|---|
 | D1 · Fundação | Repositório, visão, documentação e CI. [PR #2](https://github.com/danieLx77/uptime-core-PI/pull/2) | Done |
 | D2 · Monólito modular | Contextos e fluxo ponta a ponta. [PR #3](https://github.com/danieLx77/uptime-core-PI/pull/3) | Done |
