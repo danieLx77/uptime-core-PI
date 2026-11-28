@@ -90,6 +90,38 @@ async function checkOutbox(token, monitorId) {
   console.log('RabbitMQ recuperado. A Outbox entregou a checagem e o recibo barrou a duplicata.');
 }
 
+async function checkProvisioning(token) {
+  const path = '/api/monitors/provisioning';
+  const begin = (alertChannel) => call(path, 202, {
+    method: 'POST', token,
+    body: { name: 'Monitor SAGA', url: 'https://monitor.example.invalid', alertChannel },
+  });
+  const accepted = await begin('EMAIL');
+  await eventually(async () => (await call(`${path}/${accepted.id}`, 200, { token })).state === 'COMPLETED');
+  await call(`/api/monitors/${accepted.id}`, 200, { token });
+  await call(`/api/monitors/${accepted.id}`, 204, { method: 'DELETE', token });
+
+  compose('stop', '-t', '3', 'incidents');
+  let interrupted;
+  try {
+    interrupted = await begin('EMAIL');
+    fixtureSql('core-db', { saga_id: interrupted.id }, `
+      UPDATE monitor_provisionings SET "expiresAt"=CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
+      WHERE id=:'saga_id';
+    `);
+    await eventually(async () => {
+      const state = await call(`${path}/${interrupted.id}`, 200, { token });
+      return state.state === 'COMPENSATING' && state.reason === 'TIMEOUT';
+    });
+    await call(`/api/monitors/${interrupted.id}`, 404, { token });
+  } finally {
+    compose('up', '-d', '--wait', '--wait-timeout', '45', 'incidents');
+  }
+  await eventually(async () => (await call(`${path}/${interrupted.id}`, 200, { token })).state === 'COMPENSATED');
+  await call(`/api/monitors/${interrupted.id}`, 404, { token });
+  console.log('SAGA completou o provisionamento normal e compensou com Incidentes indisponível.');
+}
+
 async function checkIncidentsRecovery(auth, monitorId, userId) {
   const incidentId = randomUUID();
   fixtureSql(
@@ -185,6 +217,7 @@ try {
     await checkIncidentsRecovery(auth, created.id, user.id);
     const admin = await call('/api/auth/login', 200, { method: 'POST', body: auth });
     await checkOutbox(admin.token, created.id);
+    await checkProvisioning(admin.token);
   }
 } finally {
   await call(`/api/monitors/${created.id}`, 204, { method: 'DELETE', token });

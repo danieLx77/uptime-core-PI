@@ -74,3 +74,32 @@ model OutboxEvent {
   @@index([publishedAt, sequence])
   @@map("outbox_events")
 }
+
+enum ProvisioningState {
+  PENDING
+  COMPLETED
+  COMPENSATING
+  COMPENSATED
+}
+
+model MonitorProvisioning {
+  id          String             @id @default(uuid())
+  ownerId     String
+  state       ProvisioningState  @default(PENDING)
+  expiresAt   DateTime
+  reason      String?
+  reservation MonitorReservation?
+
+  @@index([state, expiresAt])
+  @@map("monitor_provisionings")
+}
+
+model MonitorReservation {
+  provisioningId String @id
+  name            String
+  url             String
+  intervalMinutes Int
+  provision       MonitorProvisioning @relation(fields: [provisioningId], references: [id], onDelete: Cascade)
+
+  @@map("monitor_reservations")
+}

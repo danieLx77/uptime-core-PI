@@ -46,3 +46,28 @@ model ProcessedCheck {
 
   @@map("processed_checks")
 }
+
+enum AlertEnrollmentState {
+  ACTIVE
+  REJECTED
+  CANCELLED
+}
+
+model AlertEnrollment {
+  monitorId String               @id
+  state     AlertEnrollmentState
+  channel   String?
+
+  @@map("alert_enrollments")
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid())
+  sequence    BigInt    @unique @default(autoincrement())
+  type        String
+  payload     Json
+  publishedAt DateTime?
+
+  @@index([publishedAt, sequence])
+  @@map("outbox_events")
+}

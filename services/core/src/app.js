@@ -5,7 +5,11 @@ import { requireService } from './serviceAuth.js';
 import { globalErrorHandler } from './middlewares/errorMiddleware.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { authenticate, authRoutes, userRoutes } from './modules/identity/index.js';
-import { findMonitorSummaries, monitorRoutes } from './modules/monitoring/index.js';
+import {
+  findMonitorSummaries,
+  monitorRoutes,
+  provisioningRoutes,
+} from './modules/monitoring/index.js';
 import AppError from './utils/AppError.js';
 
 const app = express();
@@ -62,7 +66,7 @@ app.use('/api/auth', authRoutes);
 
 // Rotas de domínio protegidas por JWT
 app.use('/api/users', userRoutes);
-app.use('/api/monitors', authenticate, monitorRoutes);
+app.use('/api/monitors', authenticate, provisioningRoutes, monitorRoutes);
 
 // Rotas Administrativas (Protegidas por JWT + Admin Middleware)
 app.use('/api/admin', adminRoutes);
