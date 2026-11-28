@@ -44,6 +44,8 @@ model Monitor {
 
   user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   executions       CheckExecution[]
+  availability     MonitorAvailability?
+  projectedChecks  ProjectedCheck[]
 
 
 
@@ -102,4 +104,28 @@ model MonitorReservation {
   provision       MonitorProvisioning @relation(fields: [provisioningId], references: [id], onDelete: Cascade)
 
   @@map("monitor_reservations")
+}
+
+model MonitorAvailability {
+  monitorId           String   @id
+  totalChecks         Int
+  successfulChecks    Int
+  responseTimeSumMs   BigInt
+  lastExecutionId     String
+  lastCheckedAt       DateTime
+  lastSuccess         Boolean
+  lastStatusCode      Int?
+  lastResponseTimeMs  Int
+  monitor             Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@map("monitor_availability")
+}
+
+model ProjectedCheck {
+  executionId String @id
+  monitorId   String
+  monitor     Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId])
+  @@map("projected_checks")
 }

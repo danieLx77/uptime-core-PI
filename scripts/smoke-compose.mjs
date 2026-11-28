@@ -217,6 +217,16 @@ try {
     await checkIncidentsRecovery(auth, created.id, user.id);
     const admin = await call('/api/auth/login', 200, { method: 'POST', body: auth });
     await checkOutbox(admin.token, created.id);
+    await eventually(async () => {
+      const overview = await call(`/api/monitors/${created.id}/availability`, 200, { token });
+      if (overview.totalChecks < 2) return false;
+      assert.equal(overview.totalChecks, 2);
+      assert.equal(overview.uptimePercent, 50);
+      assert.equal(overview.averageResponseTimeMs, 10);
+      assert.equal(overview.lastCheck.statusCode, 200);
+      return true;
+    });
+    console.log('CQRS projetou as duas checagens sem duplicar o contador.');
     await checkProvisioning(admin.token);
   }
 } finally {

@@ -6,6 +6,7 @@ import { globalErrorHandler } from './middlewares/errorMiddleware.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { authenticate, authRoutes, userRoutes } from './modules/identity/index.js';
 import {
+  availabilityRoutes,
   findMonitorSummaries,
   monitorRoutes,
   provisioningRoutes,
@@ -66,7 +67,7 @@ app.use('/api/auth', authRoutes);
 
 // Rotas de domínio protegidas por JWT
 app.use('/api/users', userRoutes);
-app.use('/api/monitors', authenticate, provisioningRoutes, monitorRoutes);
+app.use('/api/monitors', authenticate, provisioningRoutes, availabilityRoutes, monitorRoutes);
 
 // Rotas Administrativas (Protegidas por JWT + Admin Middleware)
 app.use('/api/admin', adminRoutes);

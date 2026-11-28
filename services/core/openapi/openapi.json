@@ -1501,6 +1501,72 @@
           }
         }
       }
+    },
+    "/api/monitors/{id}/availability": {
+      "get": {
+        "summary": "Consultar a projeção de disponibilidade do monitor",
+        "description": "A projeção tem consistência eventual. Inclui checagens publicadas desde o D4.",
+        "tags": [
+          "Monitores"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumo materializado ou métricas nulas enquanto não há amostras",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorAvailability"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Monitor ausente ou não acessível para este usuário",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2076,6 +2142,79 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        }
+      },
+      "MonitorAvailability": {
+        "type": "object",
+        "required": [
+          "monitorId",
+          "totalChecks",
+          "successfulChecks",
+          "failedChecks",
+          "uptimePercent",
+          "averageResponseTimeMs",
+          "lastCheck"
+        ],
+        "properties": {
+          "monitorId": {
+            "type": "string"
+          },
+          "totalChecks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "successfulChecks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failedChecks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uptimePercent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          },
+          "averageResponseTimeMs": {
+            "type": "number",
+            "minimum": 0,
+            "nullable": true
+          },
+          "lastCheck": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "executionId",
+              "checkedAt",
+              "success",
+              "statusCode",
+              "responseTimeMs"
+            ],
+            "properties": {
+              "executionId": {
+                "type": "string"
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "success": {
+                "type": "boolean"
+              },
+              "statusCode": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599,
+                "nullable": true
+              },
+              "responseTimeMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       }

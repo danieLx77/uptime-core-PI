@@ -131,7 +131,7 @@ A referência do D2 integrado tinha 59 testes de integração e 7 do guard. O wo
 ## Continuidade
 
 - D4: Monitoramento publica a checagem concluída via Outbox e Incidentes deduplica pelo ID da execução. [ADR 0004](adr/0004-outbox-rabbitmq.md)
-- D5: ativação de monitor com política de notificação continua candidata se houver etapas e compensações legítimas.
-- D6: respostas administrativas enriquecidas são candidatas a projeções de leitura.
+- D5: o Núcleo coordena a ativação do monitor e o cancelamento da política de alertas após rejeição ou prazo excedido. [ADR 0005](adr/0005-saga-provisionamento.md)
+- D6: uma fila dedicada alimenta a consulta de disponibilidade a partir dos eventos de checagem. [ADR 0006](adr/0006-projecao-disponibilidade.md)
 - D7: as chamadas do Gateway e dos clientes internos são pontos naturais de observabilidade e resiliência.
 - D8: os builds já são separáveis. O ambiente alvo ainda precisa de TLS, segredos gerenciados, saída de rede controlada e estratégia de migração.

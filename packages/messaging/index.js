@@ -6,6 +6,7 @@ const exchange = 'uptime.events';
 const deadLetters = 'uptime.invalid';
 const bindings = {
   'uptime.incidents.checks': ['check.recorded.v1'],
+  'uptime.core.availability': ['check.recorded.v1'],
   'uptime.incidents.provisioning': ['alert.configure.v1', 'alert.cancel.v1'],
   'uptime.core.provisioning': ['alert.configured.v1', 'alert.rejected.v1', 'alert.cancelled.v1'],
 };

@@ -12,4 +12,10 @@ Contratos [Núcleo](../services/core/openapi/openapi.json) e [Incidentes](../ser
 
 Incidentes valida as projeções recebidas do Núcleo, inclusive os IDs solicitados e duplicados. Uma projeção ausente em resposta válida resulta em `monitor: null`. Uma resposta inválida produz `503`.
 
-Uma consulta de histórico pode exigir vários lotes sequenciais de até 500 IDs. O prazo de três segundos de cada lote pode se acumular e o prazo de oito segundos do Gateway pode se esgotar antes da consulta terminar. O D6 deve avaliar uma projeção de leitura, e o D7 deve avaliar um prazo global e a resiliência das chamadas.
+Uma consulta de histórico pode exigir vários lotes sequenciais de até 500 IDs. O prazo de três segundos de cada lote pode se acumular e o prazo de oito segundos do Gateway pode se esgotar antes da consulta terminar. Essa chamada é um ponto para o D7 avaliar prazos e resiliência.
+
+### Provisionamento e consulta de disponibilidade
+
+`POST /api/monitors/provisioning` inicia o cadastro com política de alertas. A resposta `202` contém o endereço para acompanhar a SAGA. O monitor ativo aparece após a confirmação de Incidentes. [ADR 0005](adr/0005-saga-provisionamento.md)
+
+`GET /api/monitors/{id}/availability` lê a projeção mantida pelos eventos de checagem. Ela entrega contadores, latência média, porcentagem de sucesso e a última checagem com consistência eventual. [ADR 0006](adr/0006-projecao-disponibilidade.md)

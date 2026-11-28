@@ -2,8 +2,10 @@ import { consume, provisioningId, relayOutbox, runMessaging } from '@uptime/mess
 import {
   advanceProvisioning,
   expireProvisionings,
+  projectAvailability,
   publishNextCheck,
   recordCheck,
+  replayAvailability,
   scheduler,
 } from './modules/monitoring/index.js';
 
@@ -36,6 +38,18 @@ export function startCoreMessaging() {
       signal
     )
   );
+  runMessaging(process.env.AMQP_URL, async (channel, signal) => {
+    await replayAvailability(signal);
+    if (signal.aborted) return;
+    await consume(
+      channel,
+      'uptime.core.availability',
+      {
+        'check.recorded.v1': projectAvailability,
+      },
+      signal
+    );
+  });
 }
 
 export async function sweepProvisionings() {

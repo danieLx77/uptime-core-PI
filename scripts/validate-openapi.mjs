@@ -26,7 +26,9 @@ function collectRoutes(sources, service) {
         prefix = '/api/users';
       } else if (
         router === 'routes' &&
-        (source.includes('MonitorController') || /^\/provisioning(?:\/|$)/.test(path))
+        (source.includes('MonitorController') ||
+          /^\/provisioning(?:\/|$)/.test(path) ||
+          path === '/:id/availability')
       ) {
         prefix = '/api/monitors';
       }

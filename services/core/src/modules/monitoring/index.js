@@ -5,6 +5,11 @@ import prisma from './persistence.js';
 export { default as monitorRoutes } from './monitorRoutes.js';
 export { default as scheduler } from './SchedulerService.js';
 export { default as provisioningRoutes } from './provisioning.js';
+export {
+  default as availabilityRoutes,
+  projectAvailability,
+  replayAvailability,
+} from './availability.js';
 
 export const adminRoutes = Router();
 adminRoutes.get('/check-executions', AdminCheckExecutionController.index);
