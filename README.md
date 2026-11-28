@@ -7,6 +7,7 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 - [Quadro de desafios no GitHub Projects](https://github.com/users/jpedroreiss/projects/1/views/1)
 - [Arquitetura e decisões](docs/architecture.md)
 - [Rotas, Swagger e exemplos](docs/api.md)
+- [Vitrine React da API](docs/frontend.md)
 - [Guia de desenvolvimento](docs/development.md)
 - [Testes e cenários de falha](docs/testes.md)
 - [Operação local](docs/operations.md)
