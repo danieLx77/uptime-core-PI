@@ -91,7 +91,7 @@ expect_failure 'O destino deve estar vazio.' bash scripts/transfer-d2-data.sh
 
 # Restaura o estado inicial vazio apenas nos bancos de fixture já identificados.
 query "$INCIDENTS_DATABASE_URL" 'DROP TRIGGER fail_fixture_insert ON alerts; DROP FUNCTION fail_fixture_insert()'
-query "$CORE_DATABASE_URL" 'TRUNCATE check_executions, monitors, users'
+query "$CORE_DATABASE_URL" "DELETE FROM users WHERE id = 'u1'"
 bash scripts/transfer-d2-data.sh
 
 psql "$CORE_DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'

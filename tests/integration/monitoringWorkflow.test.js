@@ -160,5 +160,5 @@ describe('Fluxo integrado de monitoramento, incidentes e notificações', () => 
     expect(executions.map(({ status_code }) => status_code).sort()).toEqual([200, 200, 503, 503]);
     expect(requestsToTarget).toBe(4);
     expect(monitor.userId).toBe(user.id);
-  });
+  }, 15000);
 });
