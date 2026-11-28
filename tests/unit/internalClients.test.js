@@ -46,47 +46,6 @@ test.each([
 });
 
 test.each([
-  { stateChanged: true, incidentId: 'i1' },
-  { stateChanged: false, incidentId: 'i1' },
-  { stateChanged: false, incidentId: null },
-])('aceita confirmação válida %j', async (transition) => {
-  mockFetch.mockResolvedValue(Response.json(transition));
-  await expect(sendCheckResult({})).resolves.toEqual(transition);
-});
-
-test.each([
-  { stateChanged: true },
-  { stateChanged: false },
-  { stateChanged: true, incidentId: null },
-  { stateChanged: true, incidentId: ' ' },
-  { stateChanged: false, incidentId: 12 },
-  { stateChanged: 'false', incidentId: null },
-])('rejeita confirmação incompatível %j', async (transition) => {
-  mockFetch.mockResolvedValue(Response.json(transition));
-  await expect(sendCheckResult({})).rejects.toThrow('Resposta inválida de Incidentes.');
-});
-
-test('rejeita JSON malformado ou vazio nos dois clientes', async () => {
-  mockFetch
-    .mockResolvedValueOnce(new Response('{', { headers: { 'content-type': 'application/json' } }))
-    .mockResolvedValueOnce(new Response(null, { status: 204 }))
-    .mockResolvedValueOnce(new Response('{', { headers: { 'content-type': 'application/json' } }));
-  await expect(sendCheckResult({})).rejects.toThrow('Resposta inválida de Incidentes.');
-  await expect(sendCheckResult({})).rejects.toThrow('Resposta inválida de Incidentes.');
-  await expect(attachMonitors([record])).rejects.toMatchObject({ status: 503 });
-});
-
-test('rejeita sucesso fora do status e do tipo de conteúdo documentados', async () => {
-  mockFetch
-    .mockResolvedValueOnce(
-      Response.json({ stateChanged: false, incidentId: null }, { status: 201 })
-    )
-    .mockResolvedValueOnce(new Response(JSON.stringify([monitor]), { status: 200 }));
-  await expect(sendCheckResult({})).rejects.toThrow('Resposta inválida de Incidentes.');
-  await expect(attachMonitors([record])).rejects.toMatchObject({ status: 503 });
-});
-
-test.each([
   () => new Response('{', { headers: { 'content-type': 'application/json' } }),
   () => new Response(JSON.stringify([monitor]), { status: 200 }),
 ])('rejeita JSON malformado ou tipo de conteúdo incompatível', async (response) => {

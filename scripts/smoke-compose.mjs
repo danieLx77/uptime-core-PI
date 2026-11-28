@@ -142,6 +142,7 @@ async function gatewayRequest(path, { method = 'GET', body, token } = {}) {
   return fetch(new URL(path, base), {
     method,
     headers: {
+      connection: 'close',
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },

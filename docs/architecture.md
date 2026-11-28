@@ -78,20 +78,18 @@ sequenceDiagram
     participant T as Alvo HTTP
     participant N as Núcleo
     participant D as Banco do Núcleo
+    participant R as RabbitMQ
     participant I as Incidentes
     participant B as Banco de Incidentes
     N->>T: Checagem com destino validado
     T-->>N: Resposta ou falha de transporte
-    N->>D: Grava CheckExecution
-    N->>I: POST /internal/check-results
-    alt Abertura ou recuperação efetiva
-        I->>B: Transição condicionada e alerta
-        I-->>N: Transição e identificador
-    else Queda repetida sem transição
-        I-->>N: Estado sem mudança
-    else Falha HTTP ou timeout
-        Note over N,D: Execução local permanece registrada
-    end
+    N->>D: Grava CheckExecution e Outbox no mesmo commit
+    N->>R: Publica check.recorded.v1 pelo relay
+    R-->>N: Confirma publicação
+    N->>D: Marca publicação
+    R->>I: Entrega evento
+    I->>B: Grava recibo, transição e alerta no mesmo commit
+    I-->>R: ACK após commit
 ```
 
 ```mermaid
@@ -124,7 +122,7 @@ O PostgreSQL impede dois incidentes abertos do mesmo monitor. Apenas abertura ou
 | Dois serviços e dois bancos | Workspaces, processos e Dockerfiles separados, invariantes e migrations próprias |
 | Contratos OpenAPI | JSON versionado por serviço, validação sintática e estrutural e comparação de rotas na CI |
 | Gateway | Encaminhamento HTTP, respostas de indisponibilidade e proteção das rotas internas |
-| Docker Compose | Cinco unidades, redes separadas, health checks e smoke previstos no workflow |
+| Docker Compose | Gateway, dois serviços, dois bancos e RabbitMQ com redes separadas e smoke no workflow |
 | Contextos e fluxo ponta a ponta | Quatro módulos e suíte com PostgreSQL duplo, Gateway, HTTP interno e alvo controlado |
 | Decisões e CI | ADRs 0000 e 0001 históricos, ADRs 0002 e 0003 atuais e job de validação |
 
@@ -132,7 +130,7 @@ A referência do D2 integrado tinha 59 testes de integração e 7 do guard. O wo
 
 ## Continuidade
 
-- D4: o produtor natural é Monitoramento, com evento de checagem concluída vinculado ao ID da execução. A transação local pode passar a gravar execução e Outbox juntas.
+- D4: Monitoramento publica a checagem concluída via Outbox e Incidentes deduplica pelo ID da execução. [ADR 0004](adr/0004-outbox-rabbitmq.md)
 - D5: ativação de monitor com política de notificação continua candidata se houver etapas e compensações legítimas.
 - D6: respostas administrativas enriquecidas são candidatas a projeções de leitura.
 - D7: as chamadas do Gateway e dos clientes internos são pontos naturais de observabilidade e resiliência.

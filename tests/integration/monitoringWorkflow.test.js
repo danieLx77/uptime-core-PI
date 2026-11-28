@@ -7,8 +7,7 @@ import request from 'supertest';
 import app from '../support/gateway.js';
 import prisma from '../support/database.js';
 import { startMonitoring } from '../../services/core/src/monitoringWorkflow.js';
-import { publishNextCheck } from '../../services/core/src/modules/monitoring/index.js';
-import { applyCheckResult } from '../../services/incidents/src/checkResults.js';
+import { deliverChecksFor } from '../support/checkEvents.js';
 
 describe('Fluxo integrado de monitoramento, incidentes e notificações', () => {
   let target;
@@ -103,9 +102,7 @@ describe('Fluxo integrado de monitoramento, incidentes e notificações', () => 
       } finally {
         clock.mockRestore();
       }
-      while (await publishNextCheck(async ({ payload }) => applyCheckResult(payload))) {
-        // Drena os eventos pendentes com o mesmo handler usado pelo consumidor AMQP.
-      }
+      await deliverChecksFor(monitor.id);
     }
 
     await tickAt(1);

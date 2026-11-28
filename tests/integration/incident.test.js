@@ -1,11 +1,17 @@
-import '../support/gateway.js';
 import { jest } from '@jest/globals';
 import prisma from '../support/database.js';
+import { deliverChecksFor } from '../support/checkEvents.js';
 import { alertService } from '../../services/incidents/src/modules/notifications/index.js';
 import { processCheckResult } from '../../services/core/src/monitoringWorkflow.js';
 
 describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
   let testMonitor;
+
+  async function processAndDeliver(result) {
+    await processCheckResult(testMonitor.id, result);
+    const [transition] = await deliverChecksFor(testMonitor.id);
+    return transition;
+  }
 
   beforeAll(async () => {
     // Limpeza em cascata rigorosa
@@ -52,7 +58,7 @@ describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
     };
 
     // Acionamos o cérebro do sistema diretamente
-    const result = await processCheckResult(testMonitor.id, mockPingFalha);
+    const result = await processAndDeliver(mockPingFalha);
 
     // Validações de Transição de Estado
     expect(result.stateChanged).toBe(true);
@@ -72,6 +78,7 @@ describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
 
     // Validação de Integração (O serviço de alerta foi chamado com os dados certos?)
     expect(alertSpy).toHaveBeenCalledWith(
+      expect.any(Object),
       testMonitor.id,
       result.incidentId,
       'FALHA',
@@ -95,7 +102,7 @@ describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
       errorLog: 'Timeout (10000ms)',
     };
 
-    const result = await processCheckResult(testMonitor.id, mockPingFalhaContinua);
+    const result = await processAndDeliver(mockPingFalhaContinua);
 
     // O estado NÃO deve mudar, o incidente já estava aberto
     expect(result.stateChanged).toBe(false);
@@ -123,7 +130,7 @@ describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
       errorLog: null,
     };
 
-    const result = await processCheckResult(testMonitor.id, mockPingSucesso);
+    const result = await processAndDeliver(mockPingSucesso);
 
     expect(result.stateChanged).toBe(true);
     expect((await prisma.incident.findUnique({ where: { id: result.incidentId } })).status).toBe(
@@ -141,6 +148,7 @@ describe('Integração: Regras de Negócio de Incidentes e Alertas', () => {
 
     expect(alerts.length).toBe(2); // 1 de falha original, 1 de recuperação agora
     expect(alertSpy).toHaveBeenCalledWith(
+      expect.any(Object),
       testMonitor.id,
       result.incidentId,
       'RECUPERACAO',
