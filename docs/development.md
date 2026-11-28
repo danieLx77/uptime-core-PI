@@ -1,6 +1,6 @@
 # Desenvolvimento do Uptime Core PI
 
-Use Node.js 24, npm e Docker Compose v2. O [README](../README.md) explica o setup padrão e a suíte. Os workspaces dividem as dependências e comandos por unidade, com um lockfile compartilhado no repositório.
+Use Node.js 24, npm e Docker Compose v2. Os workspaces dividem as dependências e comandos por unidade, com um lockfile compartilhado no repositório. Consulte o [README](../README.md) e o [guia de testes](testes.md).
 
 | Comando | O que executa |
 |---|---|
@@ -10,7 +10,7 @@ Use Node.js 24, npm e Docker Compose v2. O [README](../README.md) explica o setu
 | `npm run test:architecture` | Confere imports, reexports e fronteiras estáticas |
 | `npm run test:contracts` | Compara rotas, autenticação interna e referências com os contratos |
 | `npm test -- --coverage` | Executa Jest serialmente com os dois PostgreSQL descartáveis |
-| `npm run lint` | Analisa código dos serviços e Gateway, excluindo clientes gerados |
+| `npm run lint` | Analisa serviços, Gateway e pacote de mensageria, excluindo clientes gerados |
 
 ## Executar processos separadamente
 
@@ -22,14 +22,16 @@ npm run db:migrate -w @uptime/core
 PORT=3001 npm run start -w @uptime/core
 ```
 
-Incidentes usa `-w @uptime/incidents` e porta 3002. O Gateway usa `-w @uptime/gateway` e porta 3000. Para habilitar a comunicação no host, aponte `CORE_URL` e `INCIDENTS_URL` para as origens locais correspondentes.
+Incidentes usa `-w @uptime/incidents` e porta 3002. O Gateway usa `-w @uptime/gateway` e porta 3000. Aponte `CORE_URL` e `INCIDENTS_URL` para as origens locais correspondentes e `AMQP_URL` para um RabbitMQ acessível pelos dois processos. O Compose padrão mantém a porta do broker interna.
 
 | Variável | Consumidores |
 |---|---|
 | `CORE_DATABASE_URL` | Núcleo e seu Prisma |
 | `INCIDENTS_DATABASE_URL` | Incidentes e seu Prisma |
 | `CORE_URL` | Gateway e cliente de composição de Incidentes |
-| `INCIDENTS_URL` | Gateway e cliente de ingestão do Núcleo |
+| `INCIDENTS_URL` | Gateway |
+| `AMQP_URL` | Relays e consumidores do Núcleo e de Incidentes |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Credenciais locais que o Compose usa para criar o usuário do broker e montar `AMQP_URL` |
 | `JWT_SECRET` | Assinatura no Núcleo e verificação local nos dois serviços |
 | `INTERNAL_SERVICE_TOKEN` | Autenticação dos endpoints internos de Núcleo e Incidentes |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` | Recuperação de senha no Núcleo |
@@ -38,7 +40,7 @@ Incidentes usa `-w @uptime/incidents` e porta 3002. O Gateway usa `-w @uptime/ga
 
 ## Transferir dados do D2
 
-Prepare três bancos isolados. Interrompa as escritas no D2 para fixar o ponto de corte, produza um snapshot verificado e mantenha os serviços D3 parados até a conferência. Aplique as migrations do D3 nos dois destinos novos e vazios com `npm run db:migrate`.
+Prepare três bancos isolados. Interrompa as escritas no D2 para fixar o ponto de corte, produza um snapshot verificado e mantenha os serviços de destino parados até a conferência. Aplique todas as migrations da revisão em uso nos dois destinos novos e vazios com `npm run db:migrate`.
 
 Use `psql` com papéis dedicados. Cada conexão precisa executar `pg_catalog.pg_control_system()`, inclusive a da origem. Caso o provedor restrinja a função, peça a concessão de `EXECUTE` ao papel de migração ou use uma cópia isolada administrada pela equipe. A origem precisa de leitura. Os destinos precisam de leitura das tabelas e do histórico Prisma, permissão para inserir e adquirir os locks da transferência. Incidentes também precisa de `TEMP`. Use credenciais por conexão e evite URLs com segredos no histórico do shell.
 

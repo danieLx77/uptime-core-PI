@@ -1,5 +1,7 @@
 # Vitrine do D3 · Seis minutos
 
+Roteiro histórico. Execute os comandos no checkout de `desafio-03` para demonstrar a decomposição original.
+
 Prepare antes uma composição descartável e os bancos de testes descartáveis com `.env.test`, seguindo o [README](../README.md#testes). Use uma porta livre para a vitrine e gere os segredos de demonstração.
 
 ```bash

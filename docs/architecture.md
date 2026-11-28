@@ -1,4 +1,4 @@
-# Arquitetura do D3
+# Arquitetura do Uptime Core PI
 
 O Uptime Core PI atende operadores que cadastram serviços HTTP e administradores que investigam indisponibilidades. O [ADR 0002](adr/0002-decomposicao-d3.md) registra a decomposição e o [ADR 0003](adr/0003-garantias-do-monitoramento.md) registra as proteções de domínio.
 
@@ -16,7 +16,9 @@ flowchart TD
     User["Cliente HTTP"] --> Gateway["Gateway · Express"]
     Gateway --> Core["Núcleo · Express e cron"]
     Gateway --> Incidents["Incidentes · Express"]
-    Core <-->|HTTP autenticado| Incidents
+    Incidents -->|Consulta interna de monitores| Core
+    Core <-->|AMQP| Broker["RabbitMQ"]
+    Incidents <-->|AMQP| Broker
     Core --> CoreDB[("PostgreSQL Núcleo")]
     Incidents --> IncDB[("PostgreSQL Incidentes")]
     Core --> Target["Alvo HTTP e SMTP"]
@@ -29,33 +31,34 @@ flowchart TD
     subgraph Core["Núcleo"]
       Identity["Identidade e acesso"]
       Monitoring["Monitoramento"]
-      CoreFlow["Composição HTTP e scheduler"]
+      CoreFlow["Composição HTTP, scheduler e mensageria"]
       CoreFlow --> Identity
       CoreFlow --> Monitoring
     end
     subgraph Ops["Incidentes"]
-      Intake["Composição HTTP e ingestão"]
+      Intake["Composição HTTP e consumidores"]
       Lifecycle["Incidentes"]
       Notifications["Notificações"]
       Intake --> Lifecycle
       Intake --> Notifications
     end
-    CoreFlow -->|Resultado persistido| Intake
+    CoreFlow <-->|Checagens e SAGA| Broker["RabbitMQ"]
+    Intake <-->|Checagens e SAGA| Broker
     Intake -->|Projeção em lote| CoreFlow
 ```
 
 | Contexto | Serviço e dados | Fronteira |
 |---|---|---|
 | Identidade e acesso | Núcleo, `User` | Usuários, JWT, autorização e recuperação via SMTP |
-| Monitoramento | Núcleo, `Monitor` e `CheckExecution` | Cadastro, política de destinos, scheduler, execução e consulta local |
-| Incidentes | Incidentes, `Incident` | Ingestão autenticada, transições automáticas, operações administrativas e histórico |
-| Notificações | Incidentes, `Alert` | Registro de alerta simulado e consulta por monitor ou incidente |
+| Monitoramento | Núcleo, monitores, execuções, reservas e projeção | Cadastro, política de destinos, scheduler, Outbox, orquestração de provisionamento e consulta de disponibilidade |
+| Incidentes | Incidentes, ocorrências e recibos de checagem | Consumo idempotente, transições automáticas, operações administrativas e histórico |
+| Notificações | Incidentes, alertas e políticas | Configuração do canal pelo participante da SAGA, registro de alerta simulado e consulta operacional |
 
 O Núcleo preserva as cascatas entre usuários, monitores e execuções. Incidentes preserva a FK de alertas para incidentes dentro do próprio PostgreSQL, com `SET NULL` na exclusão. `monitorId` é uma referência externa, sem FK. Ao excluir o cadastro, o Núcleo remove suas execuções e a outra unidade mantém o histórico operacional. Respostas enriquecidas usam `monitor: null` para registros cujo cadastro deixou de existir. Consultas combinadas deduplicam IDs e consultam o Núcleo em lotes de 500. O Gateway só encaminha, sem cliente Prisma.
 
 O guard verifica imports estáticos, ciclos por proibição de imports entre contextos, acesso à persistência, reexports e imports entre unidades. O ponto de configuração Prisma de cada serviço é o único consumidor do cliente gerado daquele serviço. A configuração do banco não é um contrato público. A checagem estática cobre JavaScript em produção e mantém imports dinâmicos e comportamento em runtime fora de seu alcance.
 
-## Sequências HTTP
+## Sequências de execução
 
 ```mermaid
 sequenceDiagram
@@ -113,7 +116,7 @@ O [OpenAPI do Núcleo](../services/core/openapi/openapi.json) e o [de Incidentes
 
 Bloqueio de URL, destino de DNS ou redirecionamento não é queda do serviço monitorado. A política usa a resolução efetiva da conexão com validação de todos os endereços, agentes diretos e TLS padrão. Limites, exceção de teste e riscos residuais estão no ADR 0003. O armazenamento de senha segue com bcrypt, e o digest de recuperação é invalidado na mesma instrução que grava a senha nova.
 
-O PostgreSQL impede dois incidentes abertos do mesmo monitor. Apenas abertura ou recuperação vencedora pede alerta. Uma execução sem entrega ao serviço de Incidentes permanece no Núcleo. Nenhum retry automático reordena resultados. Um resultado antigo entregue depois da recuperação ainda pode abrir outro incidente. A gravação de alertas é independente da transição. Veja [Serviços e comunicação](services.md).
+O PostgreSQL impede dois incidentes abertos do mesmo monitor. O Núcleo grava a checagem e a Outbox juntos. Incidentes grava o recibo, a transição e o alerta simulado na mesma transação. A mesma execução pode ser reentregue sem reabrir uma ocorrência resolvida. A SAGA conserva o estado da tentativa durante falhas e a consulta de disponibilidade lê os agregados já materializados. Veja [Serviços e comunicação](services.md).
 
 ## Matriz de conformidade
 
@@ -123,10 +126,10 @@ O PostgreSQL impede dois incidentes abertos do mesmo monitor. Apenas abertura ou
 | Contratos OpenAPI | JSON versionado por serviço, validação sintática e estrutural e comparação de rotas na CI |
 | Gateway | Encaminhamento HTTP, respostas de indisponibilidade e proteção das rotas internas |
 | Docker Compose | Gateway, dois serviços, dois bancos e RabbitMQ com redes separadas e smoke no workflow |
-| Contextos e fluxo ponta a ponta | Quatro módulos e suíte com PostgreSQL duplo, Gateway, HTTP interno e alvo controlado |
-| Decisões e CI | ADRs 0000 e 0001 históricos, ADRs 0002 e 0003 atuais e job de validação |
+| Contextos e fluxo ponta a ponta | Quatro contextos, PostgreSQL por serviço, Gateway, mensageria e alvo controlado |
+| Decisões e CI | ADRs versionados, suites de contrato e persistência, e smoke com Compose |
 
-A referência do D2 integrado tinha 59 testes de integração e 7 do guard. O workflow do D3 valida testes individuais, concorrência, dependências, contratos e execução dos contêineres. Consulte o resultado no commit avaliado.
+A [documentação dos testes](testes.md) relaciona as suítes e os ensaios com broker e bancos reais.
 
 ## Continuidade
 
