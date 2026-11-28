@@ -1,5 +1,8 @@
 # Uptime Core PI
 
+<img width="1347" height="638" alt="image" src="https://github.com/user-attachments/assets/20b0f046-1fe9-460c-9426-6e2dbc4c14ee" />
+
+
 Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade Federal de Lavras. Usuários cadastram monitores. O Núcleo verifica o alvo e persiste o resultado. Incidentes acompanha indisponibilidade e registra alertas simulados. O Gateway fornece a entrada pública.
 
 - [Visão do produto](docs/visao-produto.md)
