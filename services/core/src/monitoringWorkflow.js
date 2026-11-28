@@ -1,5 +1,11 @@
-import { relayOutbox, runMessaging } from '@uptime/messaging';
-import { publishNextCheck, recordCheck, scheduler } from './modules/monitoring/index.js';
+import { consume, provisioningId, relayOutbox, runMessaging } from '@uptime/messaging';
+import {
+  advanceProvisioning,
+  expireProvisionings,
+  publishNextCheck,
+  recordCheck,
+  scheduler,
+} from './modules/monitoring/index.js';
 
 export async function processCheckResult(monitorId, result) {
   try {
@@ -13,8 +19,31 @@ export function startMonitoring() {
   scheduler.start(processCheckResult);
 }
 
-export function startCheckRelay() {
-  return runMessaging(process.env.AMQP_URL, (channel, signal) =>
+export function startCoreMessaging() {
+  runMessaging(process.env.AMQP_URL, (channel, signal) =>
     relayOutbox(channel, signal, publishNextCheck)
   );
+  runMessaging(process.env.AMQP_URL, (channel, signal) =>
+    consume(
+      channel,
+      'uptime.core.provisioning',
+      {
+        'alert.configured.v1': (_id, body) =>
+          advanceProvisioning(provisioningId(body), 'CONFIGURED'),
+        'alert.rejected.v1': (_id, body) => advanceProvisioning(provisioningId(body), 'REJECTED'),
+        'alert.cancelled.v1': (_id, body) => advanceProvisioning(provisioningId(body), 'CANCELLED'),
+      },
+      signal
+    )
+  );
+}
+
+export async function sweepProvisionings() {
+  try {
+    await expireProvisionings();
+  } catch (error) {
+    console.error('Falha ao expirar provisionamentos:', error.code ?? error.name);
+  } finally {
+    setTimeout(sweepProvisionings, 1000).unref();
+  }
 }

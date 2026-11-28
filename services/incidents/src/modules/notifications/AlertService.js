@@ -3,6 +3,8 @@ class AlertService {
    * Registra o e-mail simulado junto com a transição do incidente.
    */
   async sendMockEmail(tx, monitorId, incidentId, status, reason, monitor) {
+    const enrollment = await tx.alertEnrollment.findUnique({ where: { monitorId } });
+    if (enrollment && (enrollment.state !== 'ACTIVE' || enrollment.channel !== 'EMAIL')) return;
     let subject = '';
     let message = '';
 

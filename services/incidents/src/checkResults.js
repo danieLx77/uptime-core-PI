@@ -1,6 +1,16 @@
-import { consume, InvalidEvent, runMessaging } from '@uptime/messaging';
+import {
+  consume,
+  InvalidEvent,
+  provisioningId,
+  relayOutbox,
+  runMessaging,
+} from '@uptime/messaging';
 import { applyOnce, incidentService } from './modules/incidents/index.js';
-import { alertService } from './modules/notifications/index.js';
+import {
+  alertService,
+  applyAlertCommand,
+  publishNextAlertEvent,
+} from './modules/notifications/index.js';
 
 function validId(id) {
   return typeof id === 'string' && id.trim().length > 0 && id.length <= 80;
@@ -41,8 +51,8 @@ export function applyCheckResult(result) {
   });
 }
 
-export function startCheckConsumer() {
-  return runMessaging(process.env.AMQP_URL, (channel, signal) =>
+export function startIncidentsMessaging() {
+  runMessaging(process.env.AMQP_URL, (channel, signal) =>
     consume(
       channel,
       'uptime.incidents.checks',
@@ -56,5 +66,25 @@ export function startCheckConsumer() {
       },
       signal
     )
+  );
+  runMessaging(process.env.AMQP_URL, (channel, signal) =>
+    consume(
+      channel,
+      'uptime.incidents.provisioning',
+      {
+        'alert.configure.v1': (_id, body) => {
+          const id = provisioningId(body);
+          if (!['EMAIL', 'NONE', 'WEBHOOK'].includes(body.channel)) {
+            throw new InvalidEvent('Canal de alerta inválido.');
+          }
+          return applyAlertCommand(id, body.channel);
+        },
+        'alert.cancel.v1': (_id, body) => applyAlertCommand(provisioningId(body), null),
+      },
+      signal
+    )
+  );
+  runMessaging(process.env.AMQP_URL, (channel, signal) =>
+    relayOutbox(channel, signal, publishNextAlertEvent)
   );
 }

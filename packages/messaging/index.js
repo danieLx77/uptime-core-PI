@@ -6,7 +6,17 @@ const exchange = 'uptime.events';
 const deadLetters = 'uptime.invalid';
 const bindings = {
   'uptime.incidents.checks': ['check.recorded.v1'],
+  'uptime.incidents.provisioning': ['alert.configure.v1', 'alert.cancel.v1'],
+  'uptime.core.provisioning': ['alert.configured.v1', 'alert.rejected.v1', 'alert.cancelled.v1'],
 };
+
+export function provisioningId(payload) {
+  const id = payload?.provisioningId;
+  if (typeof id !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
+    throw new InvalidEvent('Identificador de provisionamento inválido.');
+  }
+  return id;
+}
 
 export class InvalidEvent extends Error {}
 

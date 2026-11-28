@@ -24,7 +24,10 @@ function collectRoutes(sources, service) {
         prefix = '/api/auth';
       } else if (router === 'routes' && source.includes('UserController')) {
         prefix = '/api/users';
-      } else if (router === 'routes' && source.includes('MonitorController')) {
+      } else if (
+        router === 'routes' &&
+        (source.includes('MonitorController') || /^\/provisioning(?:\/|$)/.test(path))
+      ) {
         prefix = '/api/monitors';
       }
       const publicPath = (prefix + (prefix && path === '/' ? '' : path)).replace(
