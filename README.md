@@ -6,7 +6,7 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 - [Equipe](docs/equipe.md)
 - [Arquitetura e conformidade do D3](docs/architecture.md)
 - [Guia de desenvolvimento](docs/development.md)
-- [Roteiro da vitrine](docs/vitrine-d3.md)
+- Vitrines de [D3](docs/vitrine-d3.md) e [D4](docs/vitrine-d4.md)
 - [ADR 0002 · Decomposição em dois serviços](docs/adr/0002-decomposicao-d3.md)
 - [Licença e atribuição da API original](LICENSE.uptime-core-api)
 
