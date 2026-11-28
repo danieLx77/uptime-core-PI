@@ -9,6 +9,13 @@ function statusResponse({ id, state, expiresAt, reason }) {
   return { id, state, expiresAt, reason, monitorId: state === 'COMPLETED' ? id : null };
 }
 
+routes.use('/provisioning', (req, res, next) => {
+  if (typeof req.userId !== 'string' || !req.userId) {
+    return res.status(401).json({ error: 'Token inválido.' });
+  }
+  return next();
+});
+
 routes.post('/provisioning', async (req, res) => {
   const { name, url, interval_minutes = 5, alertChannel } = req.body ?? {};
   if (
