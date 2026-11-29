@@ -14,6 +14,8 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 - [Guia de desenvolvimento](docs/development.md)
 - [Testes e cenários de falha](docs/testes.md)
 - [Operação local](docs/operations.md)
+- [Vitrine D7 · Resiliência e observabilidade](docs/vitrine-d7.md)
+- [ADR 0007 · Resiliência e rastreamento](docs/adr/0007-resiliencia-observabilidade.md)
 - [Vitrine D8 · Entrega e operação](docs/vitrine-d8.md)
 - [ADR 0008 · Entrega de imagens](docs/adr/0008-entrega-de-imagens.md)
 - [ADR 0002 · Decomposição em dois serviços](docs/adr/0002-decomposicao-d3.md)
@@ -74,6 +76,7 @@ Cada roteiro reserva seis minutos para a demonstração ao vivo, o código, a de
 | D4 · Mensageria | [Broker, Outbox e reentrega](docs/vitrine-d4.md) | [PR #5](https://github.com/danieLx77/uptime-core-PI/pull/5) |
 | D5 · SAGA | [Provisionamento e compensação](docs/vitrine-d5.md) | [PR #6](https://github.com/danieLx77/uptime-core-PI/pull/6) |
 | D6 · CQRS | [Projeção e replay](docs/vitrine-d6.md) | [PR #7](https://github.com/danieLx77/uptime-core-PI/pull/7) |
-| D8 · Entrega e operação | [CI/CD de imagens e teste do caos](docs/vitrine-d8.md) | Em andamento |
+| D7 · Resiliência e observabilidade | [Circuit Breaker e rastreamento ponta a ponta](docs/vitrine-d7.md) | [PR #43](https://github.com/danieLx77/uptime-core-PI/pull/43) |
+| D8 · Entrega e operação | [CI/CD de imagens e teste do caos](docs/vitrine-d8.md) | [PR #44](https://github.com/danieLx77/uptime-core-PI/pull/44) |
 
 Roteiros históricos do [D2](docs/vitrine-d2.md) e [D3](docs/vitrine-d3.md).

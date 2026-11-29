@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@uptime/messaging": "1.0.0",
+    "@uptime/observability": "1.0.0",
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
     "axios": "^1.16.0",
