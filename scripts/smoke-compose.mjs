@@ -6,9 +6,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 const base = process.env.GATEWAY_URL || 'http://127.0.0.1:3000';
 const flags = process.argv.slice(2);
 const exerciseChaos = flags.includes('--chaos');
-const exerciseRecovery = exerciseChaos || flags.includes('--incidents-recovery');
+const exerciseRecovery = flags.includes('--incidents-recovery');
+const exerciseIncidentsRecovery = exerciseChaos || exerciseRecovery;
 const exerciseOutbox = exerciseRecovery || flags.includes('--d4');
-const exerciseProvisioning = exerciseRecovery || flags.includes('--d5');
+const exerciseProvisioning = exerciseRecovery || exerciseChaos || flags.includes('--d5');
 const exerciseAvailability = exerciseRecovery || flags.includes('--d6');
 if (flags.length) {
   assert.ok(
@@ -327,10 +328,10 @@ try {
       body: { status: 'PAUSED' },
     });
   }
-  if (exerciseOutbox) {
+  if (exerciseOutbox || exerciseIncidentsRecovery) {
     const admin = await adminToken(auth, user.id);
-    if (exerciseRecovery) await checkIncidentsRecovery(admin, created.id);
-    await checkOutbox(admin, created.id);
+    if (exerciseIncidentsRecovery) await checkIncidentsRecovery(admin, created.id);
+    if (exerciseOutbox) await checkOutbox(admin, created.id);
   }
   if (exerciseAvailability) await checkAvailability(token, created.id);
   if (exerciseProvisioning) await checkProvisioning(token);
