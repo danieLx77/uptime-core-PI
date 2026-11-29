@@ -5,14 +5,17 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const base = process.env.GATEWAY_URL || 'http://127.0.0.1:3000';
 const flags = process.argv.slice(2);
-const exerciseRecovery = flags.includes('--incidents-recovery');
+const exerciseChaos = flags.includes('--chaos');
+const exerciseRecovery = exerciseChaos || flags.includes('--incidents-recovery');
 const exerciseOutbox = exerciseRecovery || flags.includes('--d4');
 const exerciseProvisioning = exerciseRecovery || flags.includes('--d5');
 const exerciseAvailability = exerciseRecovery || flags.includes('--d6');
 if (flags.length) {
   assert.ok(
-    flags.every((flag) => ['--incidents-recovery', '--d4', '--d5', '--d6'].includes(flag)),
-    'Use --d4, --d5, --d6 ou --incidents-recovery.'
+    flags.every((flag) =>
+      ['--incidents-recovery', '--chaos', '--d4', '--d5', '--d6'].includes(flag)
+    ),
+    'Use --d4, --d5, --d6, --incidents-recovery ou --chaos.'
   );
   assert.ok(
     process.env.COMPOSE_PROJECT_NAME,
@@ -244,7 +247,7 @@ async function checkIncidentsRecovery(token, monitorId) {
     const before = await call(history, 200, { token });
     const incident = before.find(({ id }) => id === incidentId);
     assert.equal(incident?.monitor?.id, monitorId);
-    console.log('200 · Incidentes disponível e consulta administrativa enriquecida.');
+    console.log('D8 · Incidentes disponível e consulta administrativa enriquecida.');
 
     stopped = true;
     compose('stop', '-t', '3', 'incidents');
@@ -254,7 +257,9 @@ async function checkIncidentsRecovery(token, monitorId) {
     assert.equal(typeof error.error, 'string');
     await call('/api/health', 200);
     await call(`/api/monitors/${monitorId}`, 200, { token });
-    console.log(`${outage.status} · Incidentes indisponível. 200 · Núcleo continua operacional.`);
+    console.log(
+      `D8 · ${outage.status} · Incidentes indisponível. 200 · Núcleo continua operacional.`
+    );
 
     compose('up', '-d', '--wait', '--wait-timeout', '45', 'incidents');
     stopped = false;
@@ -263,7 +268,7 @@ async function checkIncidentsRecovery(token, monitorId) {
       after.find(({ id }) => id === incidentId),
       incident
     );
-    console.log('200 · Incidentes recuperado. Mesmo registro e mesma projeção após reinício.');
+    console.log('D8 · Incidentes recuperado. Mesmo registro e mesma projeção após reinício.');
   } finally {
     if (stopped) compose('up', '-d', '--wait', '--wait-timeout', '45', 'incidents');
     fixtureSql('incidents-db', vars, "DELETE FROM incidents WHERE id=:'incident_id';\n");
@@ -333,4 +338,5 @@ try {
   await call(`/api/monitors/${created.id}`, 204, { method: 'DELETE', token });
   await call(`/api/users/${user.id}`, 204, { method: 'DELETE', token });
 }
+if (exerciseChaos) console.log('D8 · Ensaio de caos concluído com recuperação e compensação.');
 console.log('Gateway, contratos, autenticação, persistência e autorização aprovados.');
