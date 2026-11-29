@@ -2,7 +2,7 @@ name: CI da API
 
 on:
   push:
-    branches: [main, desafio-03]
+    branches: [main, desafio-03, desafio-08]
   pull_request:
     branches: [main]
 

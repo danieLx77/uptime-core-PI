@@ -74,6 +74,9 @@ node scripts/smoke-compose.mjs
 | D5 | `node scripts/smoke-compose.mjs --d5` | `EMAIL` chega a `COMPLETED`. `WEBHOOK` chega a `COMPENSATED` com `CHANNEL_UNAVAILABLE`. Com Incidentes parado, a tentativa vence e o cancelamento é confirmado após o retorno. |
 | D6 | `node scripts/smoke-compose.mjs --d6` | Consulta começa vazia. Falha, recuperação e reenvio resultam em duas checagens, 50% de disponibilidade e 10 ms de média. |
 | CI de ponta a ponta | `node scripts/smoke-compose.mjs --incidents-recovery` | Executa D3, D4, D5 e D6 no mesmo projeto. |
+| D8 · Teste do caos | `node scripts/smoke-compose.mjs --chaos` | Para Incidentes e confirma que o Gateway retorna `502` ou `504` enquanto o Núcleo continua respondendo. Após reiniciar Incidentes, confirma a recuperação da consulta. Em seguida, força o timeout da SAGA e verifica `COMPENSATING` → `COMPENSATED` sem deixar o monitor provisionado. |
+
+O cenário `--chaos` interrompe e reinicia o contêiner `incidents`. Execute-o somente em um projeto Compose descartável com `COMPOSE_PROJECT_NAME` próprio; a [vitrine do D8](vitrine-d8.md) mostra a preparação e a limpeza.
 
 O processo termina com código diferente de zero quando uma verificação falha. Use `docker compose ps` e `docker compose logs --tail 60 core incidents rabbitmq` para investigar. No fim, `docker compose down --volumes` remove os dados do projeto descartável selecionado.
 

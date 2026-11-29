@@ -31,6 +31,27 @@ O Gateway devolve `502` se o serviço estiver indisponível e `504` ao atingir o
 
 O Compose usa credenciais de desenvolvimento separadas, volumes e redes de persistência privadas. Gere chaves fora do Git. Antes de expor o ambiente, defina limites de saída e TLS conforme a plataforma. Consulte os [testes automatizados](testes.md) para reproduzir as verificações da CI.
 
+## Segredos fora do Git
+
+O `.env` é configuração local e está ignorado pelo Git. O `.env.example` contém apenas marcadores e credenciais de desenvolvimento; não reutilize esses valores em um ambiente hospedado. Injete os valores no armazenamento de segredos do host em tempo de execução; não os grave no repositório, em argumentos de build, nas imagens Docker ou nos logs.
+
+Os valores sensíveis incluem `JWT_SECRET`, `INTERNAL_SERVICE_TOKEN`, as credenciais de cada PostgreSQL, usuário e senha do RabbitMQ e, se habilitado, as credenciais SMTP. Gere valores aleatórios próprios para cada ambiente e mantenha `JWT_SECRET` e `INTERNAL_SERVICE_TOKEN` distintos. A CI usa credenciais fixas exclusivamente para bancos e serviços descartáveis dos testes.
+
+O workflow de entrega usa somente o `GITHUB_TOKEN` de curta duração, com permissão `packages: write` no job que publica as imagens. Nenhum segredo de aplicação é necessário para construir os artefatos.
+
+## Preparar uma mudança de schema
+
+Os bancos pertencem a serviços diferentes. Antes de uma implantação futura:
+
+1. Gere e confira um backup independente do banco do Núcleo e do banco de Incidentes; confirme que ambos podem ser restaurados em uma instância descartável.
+2. Revise as migrations dos dois serviços. Prefira a sequência expandir e contrair: adicione estruturas compatíveis primeiro, mova a aplicação para usá-las e remova estruturas antigas em uma alteração posterior.
+3. Execute `npm run db:migrate` uma vez como etapa controlada antes de iniciar as novas versões dos serviços. O comando raiz aplica as migrations de cada workspace usando `CORE_DATABASE_URL` e `INCIDENTS_DATABASE_URL`; a execução precisa alcançar os dois bancos corretos.
+4. Só prossiga quando a migration dos dois bancos terminar. Em seguida, valide health checks e o smoke pelo Gateway.
+
+Não execute migrations destrutivas em paralelo com réplicas antigas da aplicação. Se uma versão anterior ainda for compatível com o schema expandido, reverta primeiro a aplicação. Se o schema já tiver removido dados ou estruturas incompatíveis, restaure os backups conforme o procedimento do ambiente; não use `prisma migrate reset` em bancos persistentes.
+
+O Compose local ainda aplica migrations no comando de inicialização de cada serviço. A implantação futura deve executar o comando acima como tarefa única, não depender de vários processos da aplicação competindo para migrar o mesmo banco. A configuração do host e a execução real do deploy não fazem parte deste roteiro.
+
 ## Ciclos de monitoramento
 
 O Compose sobe uma instância do Núcleo. `node-cron` 4.2.1 impede sobreposição no processo e emite eventos de execução perdida e de sobreposição. Procure nos logs do Núcleo pelo início e pelo encerramento de cada ciclo, pelo tempo total em milissegundos e pelos avisos de tick descartado por sobreposição ou tick perdido. O aviso de tick perdido não informa o horário exato, pois a biblioteca pode reportar o próximo horário calculado em vez do horário perdido. Os erros de consulta e de checagem continuam registrados.
