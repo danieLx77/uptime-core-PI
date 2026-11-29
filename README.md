@@ -14,6 +14,8 @@ Projeto de monitoramento HTTP da disciplina Projeto Integrador I da Universidade
 - [Guia de desenvolvimento](docs/development.md)
 - [Testes e cenários de falha](docs/testes.md)
 - [Operação local](docs/operations.md)
+- [Vitrine D8 · Entrega e operação](docs/vitrine-d8.md)
+- [ADR 0008 · Entrega de imagens](docs/adr/0008-entrega-de-imagens.md)
 - [ADR 0002 · Decomposição em dois serviços](docs/adr/0002-decomposicao-d3.md)
 - [Licença e atribuição da API original](LICENSE.uptime-core-api)
 
@@ -23,13 +25,23 @@ Requisitos: Docker com Compose v2. Para executar verificações fora dos contêi
 
 Copie `.env.example` para `.env` se precisar criar a configuração. Defina **dois valores aleatórios distintos** em `JWT_SECRET` e `INTERNAL_SERVICE_TOKEN`. Use credenciais separadas para os dois bancos. Os valores de banco do exemplo servem ao ambiente local. Ative SMTP no Núcleo apenas para usar recuperação de senha pelo canal real.
 
+No PowerShell:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up --build --wait
+node scripts/smoke-compose.mjs
+```
+
+No Bash:
+
 ```bash
 cp -n .env.example .env
 docker compose up --build --wait
 node scripts/smoke-compose.mjs
 ```
 
-O smoke cria e remove um usuário e um monitor de teste. Use-o em uma composição descartável. Se alterar a porta padrão, configure `GATEWAY_URL` para o smoke.
+Antes de subir, ajuste `.env` com segredos aleatórios locais. O smoke cria e remove um usuário e um monitor de teste. Use-o em uma composição descartável. Se alterar a porta padrão, configure `GATEWAY_URL` para o smoke.
 
 | Entrada pelo Gateway | Caminho |
 |---|---|
@@ -41,9 +53,17 @@ O smoke cria e remove um usuário e um monitor de teste. Use-o em uma composiç�
 
 Compose executa as migrations de cada serviço durante a inicialização. Os bancos, o RabbitMQ e os serviços de aplicação usam portas internas. Só o Gateway publica uma porta. Para validar a inicialização independente, execute `docker compose up -d --build --wait core` ou `docker compose up -d --build --wait incidents` em um projeto Compose isolado.
 
+Para parar a composição sem apagar os dados, execute `docker compose down`. Para também apagar os volumes de banco e mensageria, use `docker compose down --volumes` apenas no projeto descartável correto.
+
+## Entrega contínua de imagens
+
+O workflow de CD aguarda a CI concluir com sucesso em `main` e publica as imagens multi-arquitetura do Gateway, Núcleo e Incidentes no GitHub Container Registry. Cada imagem recebe a tag imutável do commit aprovado (`<sha>`), por exemplo `ghcr.io/<proprietário>/uptime-core-pi-core:<sha>`. A CI usa o `GITHUB_TOKEN` com permissão restrita de publicação; não é necessário cadastrar um token pessoal.
+
+Esse fluxo entrega artefatos prontos para uma implantação futura. Ele não atualiza nem inicia serviços em um host. A estratégia de segredos e migrations para preparar essa implantação está no [guia de operação](docs/operations.md).
+
 ## Testes
 
-O [guia de testes](docs/testes.md) mostra como criar os dois bancos descartáveis, aplicar migrations, executar a suíte com cobertura e testar o sistema pelo Gateway. Os cenários da vitrine podem ser executados individualmente com `--d4`, `--d5` ou `--d6`.
+O [guia de testes](docs/testes.md) mostra como criar os dois bancos descartáveis, aplicar migrations, executar a suíte com cobertura e testar o sistema pelo Gateway. Os cenários da vitrine podem ser executados individualmente com `--d4`, `--d5`, `--d6` ou `--chaos`.
 
 ## Vitrines dos desafios
 
@@ -54,5 +74,6 @@ Cada roteiro reserva seis minutos para a demonstração ao vivo, o código, a de
 | D4 · Mensageria | [Broker, Outbox e reentrega](docs/vitrine-d4.md) | [PR #5](https://github.com/danieLx77/uptime-core-PI/pull/5) |
 | D5 · SAGA | [Provisionamento e compensação](docs/vitrine-d5.md) | [PR #6](https://github.com/danieLx77/uptime-core-PI/pull/6) |
 | D6 · CQRS | [Projeção e replay](docs/vitrine-d6.md) | [PR #7](https://github.com/danieLx77/uptime-core-PI/pull/7) |
+| D8 · Entrega e operação | [CI/CD de imagens e teste do caos](docs/vitrine-d8.md) | Em andamento |
 
 Roteiros históricos do [D2](docs/vitrine-d2.md) e [D3](docs/vitrine-d3.md).
