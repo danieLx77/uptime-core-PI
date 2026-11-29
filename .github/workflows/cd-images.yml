@@ -67,4 +67,3 @@ jobs:
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:${{ github.event.workflow_run.head_sha }}
-            ${{ steps.image.outputs.name }}:latest
