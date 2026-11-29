@@ -137,4 +137,4 @@ A [documentação dos testes](testes.md) relaciona as suítes e os ensaios com b
 - D5: o Núcleo coordena a ativação do monitor e o cancelamento da política de alertas após rejeição ou prazo excedido. [ADR 0005](adr/0005-saga-provisionamento.md)
 - D6: uma fila dedicada alimenta a consulta de disponibilidade a partir dos eventos de checagem. [ADR 0006](adr/0006-projecao-disponibilidade.md)
 - D7: as chamadas do Gateway e dos clientes internos são pontos naturais de observabilidade e resiliência.
-- D8: os builds já são separáveis. O ambiente alvo ainda precisa de TLS, segredos gerenciados, saída de rede controlada e estratégia de migração.
+- D8: após a CI verde em `main`, o CD entrega imagens multi-arquitetura do Gateway, Núcleo e Incidentes ao GHCR, identificadas pelo SHA do commit. A implantação em runtime continua fora deste fluxo. O ambiente alvo ainda precisa de TLS, segredos gerenciados, saída de rede controlada e execução planejada das migrations. [ADR 0008](adr/0008-entrega-de-imagens.md)
