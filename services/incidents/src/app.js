@@ -1,4 +1,5 @@
 import express from 'express';
+import { requestTrace } from '@uptime/observability';
 import spec from '../openapi/openapi.json' with { type: 'json' };
 import { default as authenticate } from './auth.js';
 import { default as requireAdmin } from './isAdmin.js';
@@ -9,6 +10,7 @@ import { requireService } from './serviceAuth.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.use(requestTrace('incidents'));
 app.use(express.json());
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.get('/api/openapi.json', (_req, res) => res.json(spec));

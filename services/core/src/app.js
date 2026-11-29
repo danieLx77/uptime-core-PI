@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { requestTrace } from '@uptime/observability';
 import spec from '../openapi/openapi.json' with { type: 'json' };
 import { requireService } from './serviceAuth.js';
 import { globalErrorHandler } from './middlewares/errorMiddleware.js';
@@ -14,6 +15,7 @@ import {
 import AppError from './utils/AppError.js';
 
 const app = express();
+app.use(requestTrace('core'));
 
 // Blindagem de Cabeçalho (Remove o X-Powered-By)
 app.disable('x-powered-by');

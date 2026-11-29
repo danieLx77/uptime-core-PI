@@ -1,3 +1,7 @@
+import { CircuitBreaker, fetchWithResilience } from '@uptime/observability';
+
+const coreBreaker = new CircuitBreaker({ name: 'core-client' });
+
 export async function attachMonitors(records) {
   const ids = [...new Set(records.map((record) => record.monitorId))];
   const byId = new Map();
@@ -6,15 +10,22 @@ export async function attachMonitors(records) {
     const batch = ids.slice(offset, offset + 500);
     const requested = new Set(batch);
     try {
-      const response = await fetch(new URL('/internal/monitors/query', process.env.CORE_URL), {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-service-token': process.env.INTERNAL_SERVICE_TOKEN,
+      const response = await fetchWithResilience({
+        service: 'incidents',
+        name: 'core',
+        url: new URL('/internal/monitors/query', process.env.CORE_URL),
+        init: {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-service-token': process.env.INTERNAL_SERVICE_TOKEN,
+          },
+          body: JSON.stringify({ ids: batch }),
         },
-        body: JSON.stringify({ ids: batch }),
-        signal: AbortSignal.timeout(3000),
-        redirect: 'error',
+        timeoutMs: 3000,
+        breaker: coreBreaker,
+        // A consulta interna é somente leitura, embora use POST para enviar os IDs.
+        retryable: true,
       });
       if (!response.ok) {
         await response.body?.cancel();
