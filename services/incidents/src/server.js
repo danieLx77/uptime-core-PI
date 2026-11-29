@@ -1,3 +1,6 @@
+import { installContextualConsole } from '@uptime/observability';
+installContextualConsole('incidents');
+
 import app from './app.js';
 import { startIncidentsMessaging } from './checkResults.js';
 

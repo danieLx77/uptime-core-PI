@@ -11,6 +11,20 @@ O [README](../README.md) descreve o Compose local. O [guia de desenvolvimento](d
 | PostgreSQL Incidentes | incidents-data | 5432 interna | `pg_isready` |
 | RabbitMQ | messaging | 5672 interna | `rabbitmq-diagnostics -q check_port_connectivity` |
 
+## Resiliência e rastreamento
+
+O Gateway mantém um Circuit Breaker separado para Núcleo e Incidentes. Após três falhas consecutivas de transporte (`502` ou `504`), o circuito rejeita novas chamadas por cinco segundos com `503` e o cabeçalho `Retry-After`. Um `503` emitido pelo serviço não conta como falha do próprio serviço: pode indicar que uma dependência dele está indisponível. Depois do intervalo, o Gateway permite uma chamada de prova; uma resposta disponível fecha o circuito. O Gateway nunca repete automaticamente uma escrita.
+
+Incidentes repete uma vez a consulta interna somente de leitura ao Núcleo, com espera curta e timeout total de três segundos. Quando a dependência continua indisponível, a API responde `503`.
+
+Toda requisição HTTP recebe `x-correlation-id` (gerado pelo Gateway se ausente ou inválido). O Gateway propaga também o contexto W3C `traceparent`; cada serviço registra um span JSON contendo `traceId`, `spanId`, `parentSpanId`, duração e status. Os logs da aplicação usam o mesmo `correlationId`. Em desenvolvimento, acompanhe a cadeia com:
+
+```bash
+docker compose logs --tail 100 gateway core incidents
+```
+
+Filtre a saída por `correlationId` para agrupar os spans da chamada. O health check informa se a API responde; ele não verifica o estado do broker, que pode estar indisponível enquanto a Outbox aguarda publicação.
+
 Cada serviço aguarda a saúde de seu banco antes de aplicar migrations. Os health checks HTTP verificam a capacidade de responder. O smoke do Compose exercita cadastro, login e persistência pelo Gateway. O fluxo de checagem com dois bancos usa alvos locais em testes. Reinicie uma unidade com `docker compose restart core` ou `docker compose restart incidents` e espere a saúde voltar via `docker compose up -d --wait`.
 
 O Gateway devolve `502` se o serviço estiver indisponível e `504` ao atingir oito segundos. A consulta de monitores feita por Incidentes ao Núcleo tem três segundos por lote. Um erro de composição do histórico retorna `503`. Os health checks HTTP continuam indicando que a API responde durante uma interrupção do broker. Nesse intervalo, os eventos persistidos aguardam na Outbox.

@@ -1,3 +1,6 @@
+import { installContextualConsole } from '@uptime/observability';
+installContextualConsole('core');
+
 import app from './app.js';
 import { startCoreMessaging, startMonitoring, sweepProvisionings } from './monitoringWorkflow.js';
 
